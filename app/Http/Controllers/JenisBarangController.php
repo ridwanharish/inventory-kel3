@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ActivityLog;
+use App\Models\JenisBarang;
+use Illuminate\Http\Request;
+
+class JenisBarangController extends Controller
+{
+    public function index()
+    {
+        $jenis = JenisBarang::latest()->paginate(10);
+        return view('jenis.index', compact('jenis'));
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate(['jenis_barang' => 'required|string|max:255|unique:jenis,jenis_barang'],
+            ['jenis_barang.required' => 'Nama jenis wajib diisi.', 'jenis_barang.unique' => 'Jenis ini sudah ada.']);
+
+        JenisBarang::create(['jenis_barang' => $request->jenis_barang, 'user_id' => auth()->id()]);
+
+        ActivityLog::create(['user_id' => auth()->id(), 'log_name' => 'Jenis Barang', 'description' => 'Tambah jenis: ' . $request->jenis_barang, 'ip_address' => $request->ip()]);
+
+        return redirect()->route('jenis.index')->with('success', 'Jenis barang berhasil ditambahkan!');
+    }
+
+    public function update(Request $request, JenisBarang $jeni)
+    {
+        $request->validate(['jenis_barang' => 'required|string|max:255|unique:jenis,jenis_barang,' . $jeni->id]);
+
+        $jeni->update(['jenis_barang' => $request->jenis_barang]);
+
+        ActivityLog::create(['user_id' => auth()->id(), 'log_name' => 'Jenis Barang', 'description' => 'Edit jenis: ' . $request->jenis_barang, 'ip_address' => $request->ip()]);
+
+        return redirect()->route('jenis.index')->with('success', 'Jenis barang berhasil diperbarui!');
+    }
+
+    public function destroy(Request $request, JenisBarang $jeni)
+    {
+        $nama = $jeni->jenis_barang;
+        $jeni->delete();
+
+        ActivityLog::create(['user_id' => auth()->id(), 'log_name' => 'Jenis Barang', 'description' => 'Hapus jenis: ' . $nama, 'ip_address' => $request->ip()]);
+
+        return redirect()->route('jenis.index')->with('success', "Jenis \"$nama\" berhasil dihapus!");
+    }
+}

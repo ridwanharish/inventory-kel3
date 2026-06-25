@@ -1,0 +1,2138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inventory Gudang - Sistem Informasi Persediaan Barang</title>
+  <meta name="description" content="Sistem Informasi Inventory Gudang untuk mengelola data barang masuk, barang keluar, dan laporan stok." />
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* ============================================================
+       CSS RESET & DESIGN TOKENS
+    ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --sidebar-bg: #1a1a2e;
+      --sidebar-hover: #16213e;
+      --sidebar-active: #0f3460;
+      --sidebar-text: #a0aec0;
+      --sidebar-active-text: #ffffff;
+      --sidebar-width: 220px;
+      --topbar-height: 56px;
+
+      --primary: #0d6efd;
+      --primary-hover: #0b5ed7;
+      --success: #28a745;
+      --warning: #fd7e14;
+      --danger: #dc3545;
+      --info: #17a2b8;
+
+      --bg: #f4f6f9;
+      --card-bg: #ffffff;
+      --border: #dee2e6;
+      --text: #212529;
+      --text-muted: #6c757d;
+
+      --shadow: 0 1px 4px rgba(0,0,0,0.08);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.10);
+      --radius: 8px;
+    }
+
+    html, body { height: 100%; font-family: 'Inter', sans-serif; font-size: 14px; color: var(--text); background: var(--bg); }
+
+    /* ============================================================
+       LOGIN PAGE
+    ============================================================ */
+    #page-login {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: url('https://images.unsplash.com/photo-1553413077-190dd305871c?w=1600&q=80') center/cover no-repeat;
+      position: relative;
+    }
+    #page-login::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: rgba(0,0,0,0.55);
+    }
+    .login-card {
+      position: relative; z-index: 1;
+      background: rgba(20,20,40,0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      padding: 44px 40px;
+      width: 360px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+    .login-card .brand {
+      text-align: center; margin-bottom: 28px;
+    }
+    .login-card .brand-icon {
+      width: 56px; height: 56px;
+      background: var(--primary);
+      border-radius: 12px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 26px; color: #fff; margin-bottom: 10px;
+    }
+    .login-card .brand h2 { color: #fff; font-size: 18px; font-weight: 700; }
+    .login-card .brand p { color: #a0aec0; font-size: 12px; }
+    .login-card label { color: #cbd5e0; font-size: 12px; font-weight: 500; display: block; margin-bottom: 5px; }
+    .login-card input[type="email"],
+    .login-card input[type="password"] {
+      width: 100%; padding: 10px 14px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 8px;
+      color: #fff; font-size: 14px; font-family: 'Inter', sans-serif;
+      outline: none; transition: border 0.2s;
+    }
+    .login-card input:focus { border-color: var(--primary); background: rgba(13,110,253,0.08); }
+    .login-card input::placeholder { color: rgba(255,255,255,0.3); }
+    .login-card .form-group { margin-bottom: 16px; }
+    .login-card .remember-row {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 22px; color: #a0aec0; font-size: 13px;
+    }
+    .btn-login {
+      width: 100%; padding: 11px;
+      background: var(--primary); color: #fff;
+      border: none; border-radius: 8px;
+      font-size: 14px; font-weight: 600; font-family: 'Inter', sans-serif;
+      cursor: pointer; letter-spacing: 0.5px;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn-login:hover { background: var(--primary-hover); }
+    .btn-login:active { transform: scale(0.98); }
+    .login-demo-hint {
+      margin-top: 18px; text-align: center;
+      color: #718096; font-size: 11.5px;
+    }
+
+    /* ============================================================
+       LAYOUT (SIDEBAR + TOPBAR + CONTENT)
+    ============================================================ */
+    #app { display: none; height: 100vh; overflow: hidden; }
+    #app.active { display: flex; }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: var(--sidebar-width);
+      background: var(--sidebar-bg);
+      display: flex; flex-direction: column;
+      flex-shrink: 0;
+      overflow-y: auto;
+      z-index: 100;
+    }
+    .sidebar-brand {
+      padding: 16px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      color: #fff; font-size: 13px; font-weight: 800;
+      letter-spacing: 0.5px; text-transform: uppercase;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .sidebar-brand-icon {
+      width: 32px; height: 32px;
+      background: var(--primary);
+      border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; flex-shrink: 0;
+    }
+    .sidebar-section-label {
+      padding: 18px 18px 6px;
+      color: rgba(160,174,192,0.55);
+      font-size: 10px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 1.2px;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 18px;
+      color: var(--sidebar-text);
+      text-decoration: none;
+      font-size: 13px; font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      border-radius: 0;
+    }
+    .nav-item i { font-size: 16px; flex-shrink: 0; width: 18px; text-align: center; }
+    .nav-item:hover { background: rgba(255,255,255,0.05); color: #e2e8f0; }
+    .nav-item.active { background: var(--primary); color: #fff; }
+    .nav-group-toggle {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 18px;
+      color: var(--sidebar-text);
+      font-size: 13px; font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      user-select: none;
+    }
+    .nav-group-toggle i:first-child { font-size: 16px; flex-shrink: 0; width: 18px; text-align: center; }
+    .nav-group-toggle .chevron { margin-left: auto; font-size: 12px; transition: transform 0.2s; }
+    .nav-group-toggle:hover { background: rgba(255,255,255,0.05); color: #e2e8f0; }
+    .nav-group-toggle.open .chevron { transform: rotate(180deg); }
+    .nav-sub { display: none; }
+    .nav-sub.open { display: block; }
+    .nav-sub .nav-item { padding-left: 46px; font-size: 12.5px; }
+
+    /* MAIN AREA */
+    .main-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* TOPBAR */
+    .topbar {
+      height: var(--topbar-height);
+      background: var(--sidebar-bg);
+      display: flex; align-items: center;
+      padding: 0 20px; gap: 14px;
+      flex-shrink: 0;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .topbar-toggle {
+      color: #fff; font-size: 20px; cursor: pointer;
+      background: none; border: none; padding: 4px;
+    }
+    .topbar-search {
+      flex: 1; max-width: 320px;
+      display: flex; align-items: center;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px;
+      padding: 0 12px; gap: 8px;
+    }
+    .topbar-search i { color: #a0aec0; font-size: 15px; }
+    .topbar-search input {
+      background: none; border: none; outline: none;
+      color: #fff; font-size: 13px; flex: 1;
+      font-family: 'Inter', sans-serif; padding: 7px 0;
+    }
+    .topbar-search input::placeholder { color: rgba(255,255,255,0.3); }
+    .topbar-spacer { flex: 1; }
+    .topbar-user {
+      display: flex; align-items: center; gap: 10px;
+      cursor: pointer; position: relative;
+    }
+    .topbar-user-info { text-align: right; }
+    .topbar-user-info .name { color: #fff; font-size: 13px; font-weight: 600; }
+    .topbar-user-info .role { color: #a0aec0; font-size: 11px; }
+    .topbar-avatar {
+      width: 36px; height: 36px;
+      background: var(--primary);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 15px; font-weight: 700;
+    }
+    .user-dropdown {
+      position: absolute; top: calc(100% + 10px); right: 0;
+      background: #fff; border-radius: 10px;
+      box-shadow: var(--shadow-md); border: 1px solid var(--border);
+      min-width: 180px; z-index: 1000;
+      display: none; overflow: hidden;
+    }
+    .user-dropdown.open { display: block; }
+    .user-dropdown a {
+      display: flex; align-items: center; gap: 10px;
+      padding: 11px 16px; color: var(--text);
+      text-decoration: none; font-size: 13px;
+      transition: background 0.15s;
+    }
+    .user-dropdown a:hover { background: #f8f9fa; }
+    .user-dropdown .divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+    /* CONTENT */
+    .content { flex: 1; overflow-y: auto; padding: 24px; }
+
+    /* ============================================================
+       REUSABLE COMPONENTS
+    ============================================================ */
+    /* Page Header */
+    .page-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 22px;
+    }
+    .page-title { font-size: 20px; font-weight: 700; color: var(--text); }
+
+    /* Stat Cards */
+    .stat-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 16px; margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex; align-items: center; gap: 16px;
+      box-shadow: var(--shadow);
+    }
+    .stat-icon {
+      width: 50px; height: 50px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; flex-shrink: 0;
+    }
+    .stat-icon.blue { background: #dbeafe; color: var(--primary); }
+    .stat-icon.orange { background: #ffe4cc; color: var(--warning); }
+    .stat-icon.red { background: #fde8e8; color: var(--danger); }
+    .stat-icon.green { background: #d1fae5; color: var(--success); }
+    .stat-value { font-size: 26px; font-weight: 800; color: var(--text); line-height: 1; }
+    .stat-label { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; border-radius: 7px;
+      font-size: 13px; font-weight: 600; font-family: 'Inter', sans-serif;
+      border: none; cursor: pointer; transition: all 0.15s;
+      text-decoration: none; white-space: nowrap;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #218838; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-warning:hover { background: #e96b07; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: #c82333; }
+    .btn-secondary { background: #6c757d; color: #fff; }
+    .btn-secondary:hover { background: #545b62; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-icon { padding: 6px 8px; }
+
+    /* Card */
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .card-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600; font-size: 14px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .card-body { padding: 20px; }
+
+    /* Table */
+    .table-controls {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 20px; border-bottom: 1px solid var(--border); gap: 12px;
+    }
+    .table-controls .entries-info { font-size: 13px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+    .table-controls select {
+      padding: 4px 8px; border: 1px solid var(--border);
+      border-radius: 5px; font-size: 12px; font-family: 'Inter', sans-serif;
+    }
+    .table-search {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .table-search label { font-size: 13px; color: var(--text-muted); }
+    .table-search input {
+      padding: 5px 10px; border: 1px solid var(--border);
+      border-radius: 5px; font-size: 13px; font-family: 'Inter', sans-serif;
+      outline: none;
+    }
+    .table-search input:focus { border-color: var(--primary); }
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table th {
+      background: #f8f9fa;
+      padding: 10px 14px;
+      text-align: left; font-size: 12px; font-weight: 700;
+      color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;
+      border-bottom: 2px solid var(--border);
+    }
+    .data-table td {
+      padding: 11px 14px;
+      border-bottom: 1px solid #f0f0f0;
+      font-size: 13px; vertical-align: middle;
+    }
+    .data-table tbody tr:hover { background: #f8f9fa; }
+    .table-footer {
+      padding: 12px 20px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-top: 1px solid var(--border); font-size: 12.5px; color: var(--text-muted);
+    }
+    .pagination { display: flex; gap: 4px; }
+    .page-btn {
+      padding: 4px 10px; border: 1px solid var(--border);
+      border-radius: 4px; background: #fff; cursor: pointer; font-size: 12px;
+      font-family: 'Inter', sans-serif; transition: all 0.15s;
+    }
+    .page-btn:hover, .page-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Badge */
+    .badge {
+      display: inline-block; padding: 3px 10px;
+      border-radius: 20px; font-size: 11px; font-weight: 600;
+    }
+    .badge-success { background: #d1fae5; color: #065f46; }
+    .badge-danger { background: #fde8e8; color: #991b1b; }
+    .badge-warning { background: #fef3c7; color: #92400e; }
+    .badge-primary { background: #dbeafe; color: #1e40af; }
+
+    /* Stock indicator dot */
+    .stock-dot {
+      width: 10px; height: 10px; border-radius: 50%; display: inline-block;
+    }
+    .stock-dot.ok { background: var(--success); }
+    .stock-dot.low { background: var(--warning); }
+    .stock-dot.out { background: var(--danger); }
+
+    /* Product image in table */
+    .product-img {
+      width: 44px; height: 44px;
+      border-radius: 6px; object-fit: cover;
+      border: 1px solid var(--border);
+      background: #f0f0f0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; color: #ccc;
+    }
+
+    /* ============================================================
+       CHART ROW
+    ============================================================ */
+    .chart-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; margin-bottom: 20px; }
+
+    /* ============================================================
+       MODAL
+    ============================================================ */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.45); z-index: 9000;
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: #fff; border-radius: 12px;
+      width: 90%; max-width: 520px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+      max-height: 90vh; overflow-y: auto;
+      animation: modalIn 0.2s ease;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.94) translateY(-10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-header {
+      padding: 18px 22px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-title { font-size: 15px; font-weight: 700; }
+    .modal-close {
+      background: none; border: none; font-size: 20px;
+      color: var(--text-muted); cursor: pointer; padding: 2px 6px;
+      border-radius: 4px; transition: background 0.15s;
+    }
+    .modal-close:hover { background: #f0f0f0; }
+    .modal-body { padding: 22px; }
+    .modal-footer {
+      padding: 14px 22px; border-top: 1px solid var(--border);
+      display: flex; justify-content: flex-end; gap: 8px;
+    }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
+    .form-control {
+      width: 100%; padding: 9px 12px;
+      border: 1px solid var(--border); border-radius: 7px;
+      font-size: 13px; font-family: 'Inter', sans-serif;
+      outline: none; transition: border 0.2s;
+    }
+    .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(13,110,253,0.1); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* ============================================================
+       LAPORAN / REPORT PAGE
+    ============================================================ */
+    .report-summary {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 22px;
+    }
+    .report-summary-item {
+      background: var(--card-bg); padding: 18px; border-radius: var(--radius);
+      box-shadow: var(--shadow); text-align: center;
+    }
+    .report-summary-item .val { font-size: 28px; font-weight: 800; }
+    .report-summary-item .lbl { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+    /* ============================================================
+       ALERT / TOAST
+    ============================================================ */
+    .toast-container {
+      position: fixed; top: 20px; right: 20px; z-index: 99999;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .toast {
+      background: #fff; border-radius: 8px; padding: 12px 18px;
+      box-shadow: var(--shadow-md); border-left: 4px solid var(--success);
+      font-size: 13px; display: flex; align-items: center; gap: 10px;
+      min-width: 260px; animation: toastIn 0.3s ease;
+    }
+    @keyframes toastIn { from { opacity:0; transform: translateX(30px); } to { opacity:1; transform: translateX(0); } }
+    .toast.error { border-left-color: var(--danger); }
+    .toast.warning { border-left-color: var(--warning); }
+
+    /* ============================================================
+       RESPONSIVE
+    ============================================================ */
+    @media (max-width: 900px) {
+      .stat-grid { grid-template-columns: repeat(2, 1fr); }
+      .chart-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      :root { --sidebar-width: 0px; }
+      .sidebar { display: none; }
+      .stat-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* ============================================================
+       UTILITY
+    ============================================================ */
+    .hidden { display: none !important; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+    .mt-1 { margin-top: 4px; } .mt-2 { margin-top: 8px; } .mt-3 { margin-top: 16px; }
+    .mb-2 { margin-bottom: 8px; } .mb-3 { margin-bottom: 16px; }
+    .flex { display: flex; } .gap-2 { gap: 8px; } .gap-3 { gap: 12px; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .fw-bold { font-weight: 700; }
+    .text-muted { color: var(--text-muted); }
+    .small { font-size: 12px; }
+    hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+  </style>
+</head>
+<body>
+
+<!-- ============================================================
+     TOAST CONTAINER
+============================================================ -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ============================================================
+     PAGE: LOGIN
+============================================================ -->
+<div id="page-login">
+  <div class="login-card">
+    <div class="brand">
+      <div class="brand-icon"><i class="bi bi-boxes"></i></div>
+      <h2>INVENTORY GUDANG</h2>
+      <p>Sistem Informasi Persediaan Barang</p>
+    </div>
+    <div class="form-group" style="margin-bottom:14px;">
+      <label>Email</label>
+      <input type="email" id="loginEmail" placeholder="email@example.com" value="pemiliktoko@gmail.com" />
+    </div>
+    <div class="form-group" style="margin-bottom:14px;">
+      <label>Password</label>
+      <input type="password" id="loginPassword" placeholder="••••••••" value="password" />
+    </div>
+    <div class="remember-row">
+      <input type="checkbox" id="rememberMe" checked />
+      <label for="rememberMe" style="color:#a0aec0; cursor:pointer;">Remember me</label>
+    </div>
+    <button class="btn-login" onclick="doLogin()">LOG IN</button>
+    <p class="login-demo-hint">Demo: pemiliktoko@gmail.com / password<br/>atau admin@gmail.com / password</p>
+  </div>
+</div>
+
+<!-- ============================================================
+     APP LAYOUT
+============================================================ -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-icon"><i class="bi bi-boxes"></i></div>
+      INVENTORY GUDANG
+    </div>
+
+    <!-- Nav: Dashboard -->
+    <div class="sidebar-section-label">MAIN MENU</div>
+    <a class="nav-item active" id="nav-dashboard" onclick="navigate('dashboard')">
+      <i class="bi bi-speedometer2"></i> Dashboard
+    </a>
+
+    <!-- Nav: Data Barang Group -->
+    <div class="sidebar-section-label">DATA MASTER</div>
+    <div class="nav-group-toggle" id="toggle-barang" onclick="toggleGroup('barang')">
+      <i class="bi bi-box-seam"></i> Data Barang
+      <i class="bi bi-chevron-down chevron"></i>
+    </div>
+    <div class="nav-sub" id="sub-barang">
+      <a class="nav-item" id="nav-barang" onclick="navigate('barang')"><i class="bi bi-list-ul"></i> Data Barang</a>
+      <a class="nav-item" id="nav-jenis" onclick="navigate('jenis')"><i class="bi bi-tag"></i> Jenis Barang</a>
+      <a class="nav-item" id="nav-satuan" onclick="navigate('satuan')"><i class="bi bi-rulers"></i> Satuan</a>
+    </div>
+
+    <!-- Nav: Perusahaan Group -->
+    <div class="nav-group-toggle" id="toggle-perusahaan" onclick="toggleGroup('perusahaan')">
+      <i class="bi bi-building"></i> Perusahaan
+      <i class="bi bi-chevron-down chevron"></i>
+    </div>
+    <div class="nav-sub" id="sub-perusahaan">
+      <a class="nav-item" id="nav-supplier" onclick="navigate('supplier')"><i class="bi bi-truck"></i> Supplier</a>
+      <a class="nav-item" id="nav-customer" onclick="navigate('customer')"><i class="bi bi-people"></i> Customer</a>
+    </div>
+
+    <!-- Nav: Transaksi Group -->
+    <div class="sidebar-section-label">TRANSAKSI</div>
+    <a class="nav-item" id="nav-barang-masuk" onclick="navigate('barang-masuk')">
+      <i class="bi bi-arrow-down-circle"></i> Barang Masuk
+    </a>
+    <a class="nav-item" id="nav-barang-keluar" onclick="navigate('barang-keluar')">
+      <i class="bi bi-arrow-up-circle"></i> Barang Keluar
+    </a>
+
+    <!-- Nav: Laporan -->
+    <div class="sidebar-section-label">LAPORAN</div>
+    <a class="nav-item" id="nav-stok" onclick="navigate('stok')">
+      <i class="bi bi-graph-up"></i> Stok
+    </a>
+
+    <!-- Nav: User Management -->
+    <div class="sidebar-section-label" id="section-user-mgmt">MANAJEMEN USER</div>
+    <a class="nav-item" id="nav-pengguna" onclick="navigate('pengguna')">
+      <i class="bi bi-person-badge"></i> Data Pengguna
+    </a>
+    <a class="nav-item" id="nav-hak-akses" onclick="navigate('hak-akses')">
+      <i class="bi bi-shield-lock"></i> Hak Akses/Role
+    </a>
+    <a class="nav-item" id="nav-aktivitas" onclick="navigate('aktivitas')">
+      <i class="bi bi-clock-history"></i> Aktivitas User
+    </a>
+  </aside>
+
+  <!-- MAIN AREA -->
+  <div class="main-area">
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <button class="topbar-toggle" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+      <div class="topbar-search">
+        <i class="bi bi-search"></i>
+        <input type="text" placeholder="Cari..." id="globalSearch" />
+      </div>
+      <div class="topbar-spacer"></div>
+      <div class="topbar-user" onclick="toggleUserMenu()">
+        <div class="topbar-user-info">
+          <div class="name" id="topbarUserName">Hi, Pemilik Toko</div>
+          <div class="role" id="topbarUserRole">pemiliktoko</div>
+        </div>
+        <div class="topbar-avatar" id="topbarAvatar">P</div>
+        <div class="user-dropdown" id="userDropdown">
+          <a href="#"><i class="bi bi-person"></i> Profil</a>
+          <a href="#"><i class="bi bi-gear"></i> Pengaturan</a>
+          <div class="divider"></div>
+          <a href="#" onclick="doLogout()"><i class="bi bi-box-arrow-right"></i> Logout</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENT AREA -->
+    <main class="content" id="mainContent">
+      <!-- Pages injected here by JS -->
+    </main>
+  </div>
+</div>
+
+<!-- ============================================================
+     MODALS
+============================================================ -->
+<!-- Modal: Tambah/Edit Barang -->
+<div class="modal-overlay" id="modalBarang">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title" id="modalBarangTitle">Tambah Barang</span>
+      <button class="modal-close" onclick="closeModal('modalBarang')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Kode Barang *</label>
+          <input type="text" class="form-control" id="fKodeBarang" placeholder="MBG-001" />
+        </div>
+        <div class="form-group">
+          <label>Stok Awal</label>
+          <input type="number" class="form-control" id="fStok" placeholder="0" value="0" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Nama Barang *</label>
+        <input type="text" class="form-control" id="fNamaBarang" placeholder="Nama lengkap barang" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Jenis Barang</label>
+          <select class="form-control" id="fJenisBarang">
+            <option value="">-- Pilih Jenis --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Satuan</label>
+          <select class="form-control" id="fSatuanBarang">
+            <option value="">-- Pilih Satuan --</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Deskripsi</label>
+        <textarea class="form-control" id="fDeskripsi" rows="3" placeholder="Deskripsi barang..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modalBarang')">Batal</button>
+      <button class="btn btn-primary" onclick="saveBarang()"><i class="bi bi-save"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Tambah/Edit Supplier -->
+<div class="modal-overlay" id="modalSupplier">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title" id="modalSupplierTitle">Tambah Supplier</span>
+      <button class="modal-close" onclick="closeModal('modalSupplier')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Nama Supplier *</label>
+        <input type="text" class="form-control" id="fNamaSupplier" placeholder="Nama perusahaan supplier" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Kontak / No. HP</label>
+          <input type="text" class="form-control" id="fKontakSupplier" placeholder="08xxxxxxxxxx" />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" class="form-control" id="fEmailSupplier" placeholder="email@supplier.com" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Alamat</label>
+        <textarea class="form-control" id="fAlamatSupplier" rows="2" placeholder="Alamat lengkap"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modalSupplier')">Batal</button>
+      <button class="btn btn-primary" onclick="saveSupplier()"><i class="bi bi-save"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Tambah/Edit Customer -->
+<div class="modal-overlay" id="modalCustomer">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title" id="modalCustomerTitle">Tambah Customer</span>
+      <button class="modal-close" onclick="closeModal('modalCustomer')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Nama Customer *</label>
+        <input type="text" class="form-control" id="fNamaCustomer" placeholder="Nama lengkap customer" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Kontak / No. HP</label>
+          <input type="text" class="form-control" id="fKontakCustomer" placeholder="08xxxxxxxxxx" />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" class="form-control" id="fEmailCustomer" placeholder="email@customer.com" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Alamat</label>
+        <textarea class="form-control" id="fAlamatCustomer" rows="2" placeholder="Alamat lengkap"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modalCustomer')">Batal</button>
+      <button class="btn btn-primary" onclick="saveCustomer()"><i class="bi bi-save"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Barang Masuk -->
+<div class="modal-overlay" id="modalBarangMasuk">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title">Tambah Barang Masuk</span>
+      <button class="modal-close" onclick="closeModal('modalBarangMasuk')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Kode Transaksi</label>
+          <input type="text" class="form-control" id="fKodeTrxMasuk" readonly />
+        </div>
+        <div class="form-group">
+          <label>Tanggal Masuk *</label>
+          <input type="date" class="form-control" id="fTanggalMasuk" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Barang *</label>
+        <select class="form-control" id="fBarangMasuk"></select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Jumlah Masuk *</label>
+          <input type="number" class="form-control" id="fJumlahMasuk" placeholder="0" min="1" />
+        </div>
+        <div class="form-group">
+          <label>Supplier *</label>
+          <select class="form-control" id="fSupplierMasuk"></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modalBarangMasuk')">Batal</button>
+      <button class="btn btn-success" onclick="saveBarangMasuk()"><i class="bi bi-save"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Barang Keluar -->
+<div class="modal-overlay" id="modalBarangKeluar">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title">Tambah Barang Keluar</span>
+      <button class="modal-close" onclick="closeModal('modalBarangKeluar')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Kode Transaksi</label>
+          <input type="text" class="form-control" id="fKodeTrxKeluar" readonly />
+        </div>
+        <div class="form-group">
+          <label>Tanggal Keluar *</label>
+          <input type="date" class="form-control" id="fTanggalKeluar" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Barang *</label>
+        <select class="form-control" id="fBarangKeluar"></select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Jumlah Keluar *</label>
+          <input type="number" class="form-control" id="fJumlahKeluar" placeholder="0" min="1" />
+        </div>
+        <div class="form-group">
+          <label>Customer *</label>
+          <select class="form-control" id="fCustomerKeluar"></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modalBarangKeluar')">Batal</button>
+      <button class="btn btn-warning" onclick="saveBarangKeluar()"><i class="bi bi-save"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Jenis -->
+<div class="modal-overlay" id="modalJenis">
+  <div class="modal-box" style="max-width:380px;">
+    <div class="modal-header">
+      <span class="modal-title" id="modalJenisTitle">Tambah Jenis Barang</span>
+      <button class="modal-close" onclick="closeModal('modalJenis')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Nama Jenis *</label>
+        <input type="text" class="form-control" id="fNamaJenis" placeholder="Contoh: Sembako, Elektronik..." />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modalJenis')">Batal</button>
+      <button class="btn btn-primary" onclick="saveJenis()"><i class="bi bi-save"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Satuan -->
+<div class="modal-overlay" id="modalSatuan">
+  <div class="modal-box" style="max-width:380px;">
+    <div class="modal-header">
+      <span class="modal-title" id="modalSatuanTitle">Tambah Satuan</span>
+      <button class="modal-close" onclick="closeModal('modalSatuan')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Nama Satuan *</label>
+        <input type="text" class="form-control" id="fNamaSatuan" placeholder="Contoh: Kg, Liter, Pcs..." />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modalSatuan')">Batal</button>
+      <button class="btn btn-primary" onclick="saveSatuan()"><i class="bi bi-save"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Pengguna -->
+<div class="modal-overlay" id="modalPengguna">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title" id="modalPenggunaTitle">Tambah Pengguna</span>
+      <button class="modal-close" onclick="closeModal('modalPengguna')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Nama Lengkap *</label>
+        <input type="text" class="form-control" id="fNamaPengguna" placeholder="Nama lengkap" />
+      </div>
+      <div class="form-group">
+        <label>Email *</label>
+        <input type="email" class="form-control" id="fEmailPengguna" placeholder="email@example.com" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Role *</label>
+          <select class="form-control" id="fRolePengguna">
+            <option value="pemiliktoko">Pemilik Toko</option>
+            <option value="admin-gudang">Admin Gudang</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Password *</label>
+          <input type="password" class="form-control" id="fPasswordPengguna" placeholder="Min. 8 karakter" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modalPengguna')">Batal</button>
+      <button class="btn btn-primary" onclick="savePengguna()"><i class="bi bi-save"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Konfirmasi Hapus -->
+<div class="modal-overlay" id="modalHapus">
+  <div class="modal-box" style="max-width:380px;">
+    <div class="modal-header">
+      <span class="modal-title">Konfirmasi Hapus</span>
+      <button class="modal-close" onclick="closeModal('modalHapus')">&times;</button>
+    </div>
+    <div class="modal-body" style="text-align:center; padding:28px 22px;">
+      <div style="font-size:48px; color:var(--danger); margin-bottom:12px;"><i class="bi bi-trash3-fill"></i></div>
+      <p style="font-size:15px; font-weight:600;" id="hapusMsg">Apakah Anda yakin ingin menghapus data ini?</p>
+      <p class="text-muted small mt-2">Data yang dihapus tidak dapat dikembalikan.</p>
+    </div>
+    <div class="modal-footer" style="justify-content:center;">
+      <button class="btn btn-secondary" onclick="closeModal('modalHapus')">Batal</button>
+      <button class="btn btn-danger" id="btnKonfirmasiHapus"><i class="bi bi-trash3"></i> Ya, Hapus</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   DATA STORE (Simulasi Database)
+============================================================ */
+const DB = {
+  currentUser: null,
+
+  users: [
+    { id: 1, name: 'Pemilik Toko', email: 'pemiliktoko@gmail.com', password: 'password', role: 'pemiliktoko' },
+    { id: 2, name: 'Admin Gudang', email: 'admin@gmail.com', password: 'password', role: 'admin-gudang' },
+  ],
+
+  jenis: [
+    { id: 1, nama_jenis: 'Sembako' },
+    { id: 2, nama_jenis: 'Bahan Pokok' },
+    { id: 3, nama_jenis: 'Bumbu Dapur' },
+    { id: 4, nama_jenis: 'Minuman' },
+  ],
+
+  satuans: [
+    { id: 1, nama_satuan: 'Kg' },
+    { id: 2, nama_satuan: 'Liter' },
+    { id: 3, nama_satuan: 'Pcs' },
+    { id: 4, nama_satuan: 'Karung' },
+    { id: 5, nama_satuan: 'Dus' },
+  ],
+
+  suppliers: [
+    { id: 1, nama_supplier: 'PT. Tiga Pilar Sejahtera Food Tbk', kontak: '021-5551234', email: 'info@tigapilar.co.id', alamat: 'Jakarta Selatan' },
+    { id: 2, nama_supplier: 'PT. Indofood Sukses Makmur Tbk', kontak: '021-5552345', email: 'info@indofood.com', alamat: 'Jakarta Pusat' },
+    { id: 3, nama_supplier: 'PT. Khida Global Indonesia', kontak: '0812-9876543', email: 'khida@global.co.id', alamat: 'Salatiga' },
+  ],
+
+  customers: [
+    { id: 1, nama_customer: 'Bpk. Gunawan', kontak: '0812-1111111', email: '-', alamat: 'Salatiga' },
+    { id: 2, nama_customer: 'Bpk. Rafi', kontak: '0812-2222222', email: '-', alamat: 'Salatiga' },
+    { id: 3, nama_customer: 'Bpk. Tony', kontak: '0812-3333333', email: '-', alamat: 'Ambarawa' },
+    { id: 4, nama_customer: 'Bpk. Jerianto', kontak: '0812-4444444', email: '-', alamat: 'Salatiga' },
+    { id: 5, nama_customer: 'Ibu Crafter', kontak: '0813-5555555', email: '-', alamat: 'Salatiga' },
+    { id: 6, nama_customer: 'Ibu Soffea', kontak: '0813-6666666', email: '-', alamat: 'Salatiga' },
+  ],
+
+  barangs: [
+    { id: 1, kode_barang: 'MBG-03370', nama_barang: 'Beras', deskripsi: 'Beras premium kualitas A', stok: 45, jenis_id: 1, satuan_id: 1 },
+    { id: 2, kode_barang: 'MBG-03863', nama_barang: 'Tepung Terigu', deskripsi: 'Tepung terigu protein tinggi', stok: 28, jenis_id: 2, satuan_id: 1 },
+    { id: 3, kode_barang: 'MBG-04102', nama_barang: 'Gula Pasir', deskripsi: 'Gula pasir putih bersih', stok: 60, jenis_id: 1, satuan_id: 1 },
+    { id: 4, kode_barang: 'MBG-04215', nama_barang: 'Minyak Goreng', deskripsi: 'Minyak goreng 2L', stok: 5, jenis_id: 2, satuan_id: 2 },
+    { id: 5, kode_barang: 'MBG-04387', nama_barang: 'Garam', deskripsi: 'Garam beryodium', stok: 3, jenis_id: 3, satuan_id: 3 },
+    { id: 6, kode_barang: 'MBG-04501', nama_barang: 'Kecap Manis', deskripsi: 'Kecap manis 600ml', stok: 37, jenis_id: 3, satuan_id: 3 },
+  ],
+
+  barangMasuk: [
+    { id: 1, kode_transaksi: 'TRX-IN-2025-3-6-2118', tanggal_masuk: '2025-03-04', barang_id: 1, jumlah_masuk: 50, supplier_id: 1, user_id: 2 },
+    { id: 2, kode_transaksi: 'TRX-IN-2025-3-6-8075', tanggal_masuk: '2025-03-04', barang_id: 2, jumlah_masuk: 40, supplier_id: 2, user_id: 2 },
+    { id: 3, kode_transaksi: 'TRX-IN-2025-3-6-3508', tanggal_masuk: '2025-03-04', barang_id: 3, jumlah_masuk: 40, supplier_id: 3, user_id: 2 },
+    { id: 4, kode_transaksi: 'TRX-IN-2025-3-7-1123', tanggal_masuk: '2025-03-07', barang_id: 4, jumlah_masuk: 24, supplier_id: 1, user_id: 2 },
+    { id: 5, kode_transaksi: 'TRX-IN-2025-3-8-5631', tanggal_masuk: '2025-03-08', barang_id: 5, jumlah_masuk: 12, supplier_id: 2, user_id: 2 },
+  ],
+
+  barangKeluar: [
+    { id: 1, kode_transaksi: 'TRX-OUT-2025-3-6-3301', tanggal_keluar: '2025-03-06', barang_id: 1, jumlah_keluar: 5, customer_id: 1, user_id: 2 },
+    { id: 2, kode_transaksi: 'TRX-OUT-2025-3-7-4421', tanggal_keluar: '2025-03-07', barang_id: 2, jumlah_keluar: 12, customer_id: 2, user_id: 2 },
+    { id: 3, kode_transaksi: 'TRX-OUT-2025-3-8-2211', tanggal_keluar: '2025-03-08', barang_id: 3, jumlah_keluar: 20, customer_id: 3, user_id: 2 },
+    { id: 4, kode_transaksi: 'TRX-OUT-2025-3-9-9901', tanggal_keluar: '2025-03-09', barang_id: 6, jumlah_keluar: 3, customer_id: 4, user_id: 1 },
+  ],
+
+  aktivitas: [
+    { id: 1, user: 'Admin Gudang', aksi: 'Login ke sistem', waktu: '2025-03-09 08:00:12', ip: '192.168.1.10' },
+    { id: 2, user: 'Admin Gudang', aksi: 'Tambah barang masuk: TRX-IN-2025-3-6-2118', waktu: '2025-03-09 08:15:44', ip: '192.168.1.10' },
+    { id: 3, user: 'Pemilik Toko', aksi: 'Login ke sistem', waktu: '2025-03-09 09:00:05', ip: '192.168.1.5' },
+    { id: 4, user: 'Pemilik Toko', aksi: 'Cetak laporan stok', waktu: '2025-03-09 09:30:22', ip: '192.168.1.5' },
+    { id: 5, user: 'Admin Gudang', aksi: 'Tambah barang keluar: TRX-OUT-2025-3-9-9901', waktu: '2025-03-09 10:12:00', ip: '192.168.1.10' },
+  ],
+
+  nextId: { barangs: 7, suppliers: 4, customers: 7, barangMasuk: 6, barangKeluar: 5, users: 3, jenis: 5, satuans: 6 },
+
+  // Helper
+  getBarang: (id) => DB.barangs.find(b => b.id == id),
+  getSupplier: (id) => DB.suppliers.find(s => s.id == id),
+  getCustomer: (id) => DB.customers.find(c => c.id == id),
+  getJenis: (id) => DB.jenis.find(j => j.id == id),
+  getSatuan: (id) => DB.satuans.find(s => s.id == id),
+};
+
+/* ============================================================
+   CHART INSTANCE
+============================================================ */
+let chartInstance = null;
+
+/* ============================================================
+   AUTH
+============================================================ */
+function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass = document.getElementById('loginPassword').value;
+  const user = DB.users.find(u => u.email === email && u.password === pass);
+  if (!user) { showToast('Email atau password salah!', 'error'); return; }
+  DB.currentUser = user;
+  document.getElementById('page-login').style.display = 'none';
+  document.getElementById('app').classList.add('active');
+  document.getElementById('topbarUserName').textContent = 'Hi, ' + user.name;
+  document.getElementById('topbarUserRole').textContent = user.role;
+  document.getElementById('topbarAvatar').textContent = user.name.charAt(0).toUpperCase();
+
+  // Hide user mgmt for admin-gudang
+  const uMgmt = document.getElementById('section-user-mgmt');
+  const navP = document.getElementById('nav-pengguna');
+  const navH = document.getElementById('nav-hak-akses');
+  const navA = document.getElementById('nav-aktivitas');
+  if (user.role === 'admin-gudang') {
+    [uMgmt, navP, navH, navA].forEach(el => el && (el.style.display = 'none'));
+  }
+
+  navigate('dashboard');
+  showToast('Selamat datang, ' + user.name + '!');
+}
+
+function doLogout() {
+  DB.currentUser = null;
+  document.getElementById('app').classList.remove('active');
+  document.getElementById('page-login').style.display = 'flex';
+  document.getElementById('userDropdown').classList.remove('open');
+  if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+}
+
+/* ============================================================
+   NAVIGATION
+============================================================ */
+let currentPage = '';
+
+function navigate(page) {
+  currentPage = page;
+  // Remove all active from nav items
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  const navEl = document.getElementById('nav-' + page);
+  if (navEl) navEl.classList.add('active');
+
+  // Open relevant group
+  if (['barang','jenis','satuan'].includes(page)) openGroup('barang');
+  if (['supplier','customer'].includes(page)) openGroup('perusahaan');
+
+  // Render page
+  const content = document.getElementById('mainContent');
+  if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+
+  const pages = {
+    'dashboard': renderDashboard,
+    'barang': renderBarang,
+    'jenis': renderJenis,
+    'satuan': renderSatuan,
+    'supplier': renderSupplier,
+    'customer': renderCustomer,
+    'barang-masuk': renderBarangMasuk,
+    'barang-keluar': renderBarangKeluar,
+    'stok': renderStok,
+    'pengguna': renderPengguna,
+    'hak-akses': renderHakAkses,
+    'aktivitas': renderAktivitas,
+  };
+
+  if (pages[page]) {
+    content.innerHTML = pages[page]();
+    afterRender(page);
+  }
+}
+
+function afterRender(page) {
+  if (page === 'dashboard') renderChart();
+}
+
+function toggleGroup(group) {
+  const toggle = document.getElementById('toggle-' + group);
+  const sub = document.getElementById('sub-' + group);
+  toggle.classList.toggle('open');
+  sub.classList.toggle('open');
+}
+
+function openGroup(group) {
+  document.getElementById('toggle-' + group).classList.add('open');
+  document.getElementById('sub-' + group).classList.add('open');
+}
+
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  sidebar.style.display = sidebar.style.display === 'none' ? 'flex' : 'none';
+}
+
+function toggleUserMenu() {
+  document.getElementById('userDropdown').classList.toggle('open');
+}
+
+document.addEventListener('click', function(e) {
+  const dropdown = document.getElementById('userDropdown');
+  const user = document.querySelector('.topbar-user');
+  if (dropdown && !user.contains(e.target)) dropdown.classList.remove('open');
+});
+
+/* ============================================================
+   TOAST
+============================================================ */
+function showToast(msg, type = 'success') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  const icon = type === 'error' ? 'bi-x-circle-fill' : type === 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill';
+  const color = type === 'error' ? 'var(--danger)' : type === 'warning' ? 'var(--warning)' : 'var(--success)';
+  toast.innerHTML = `<i class="bi ${icon}" style="color:${color}; font-size:18px;"></i><span>${msg}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.4s'; setTimeout(() => toast.remove(), 400); }, 3000);
+}
+
+/* ============================================================
+   MODAL
+============================================================ */
+let editId = null;
+let editType = null;
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); editId = null; editType = null; }
+
+/* ============================================================
+   PAGE: DASHBOARD
+============================================================ */
+function renderDashboard() {
+  const totalBarang = DB.barangs.length;
+  const totalMasuk = DB.barangMasuk.length;
+  const totalKeluar = DB.barangKeluar.length;
+  const totalPengguna = DB.users.length;
+  const stokMinimal = DB.barangs.filter(b => b.stok < 10);
+
+  return `
+    <div class="page-header">
+      <h1 class="page-title">Dashboard</h1>
+      <span class="small text-muted"><i class="bi bi-calendar3"></i> ${new Date().toLocaleDateString('id-ID', {weekday:'long', year:'numeric', month:'long', day:'numeric'})}</span>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-icon blue"><i class="bi bi-box-seam-fill"></i></div>
+        <div>
+          <div class="stat-value">${totalBarang}</div>
+          <div class="stat-label">Total Barang</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon orange"><i class="bi bi-arrow-down-circle-fill"></i></div>
+        <div>
+          <div class="stat-value">${totalMasuk}</div>
+          <div class="stat-label">Barang Masuk</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon red"><i class="bi bi-arrow-up-circle-fill"></i></div>
+        <div>
+          <div class="stat-value">${totalKeluar}</div>
+          <div class="stat-label">Barang Keluar</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green"><i class="bi bi-people-fill"></i></div>
+        <div>
+          <div class="stat-value">${totalPengguna}</div>
+          <div class="stat-label">Pengguna</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="chart-grid">
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-header"><i class="bi bi-bar-chart-fill text-primary"></i> Grafik Barang Masuk & Barang Keluar</div>
+        <div class="card-body" style="padding:16px;">
+          <canvas id="barChart" height="200"></canvas>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-header"><i class="bi bi-exclamation-triangle-fill text-warning"></i> Stok Mencapai Batas Minimum</div>
+        <div style="overflow:auto;">
+          <table class="data-table">
+            <thead><tr><th>No</th><th>Kode Barang</th><th>Nama Barang</th><th>Stok</th></tr></thead>
+            <tbody>
+              ${stokMinimal.length === 0
+                ? '<tr><td colspan="4" class="text-center text-muted" style="padding:20px;">Semua stok aman</td></tr>'
+                : stokMinimal.map((b,i) => `
+                  <tr>
+                    <td>${i+1}</td>
+                    <td><code style="font-size:11px;">${b.kode_barang}</code></td>
+                    <td>${b.nama_barang}</td>
+                    <td><span class="stock-dot ${b.stok <= 0 ? 'out' : 'low'}"></span> ${b.stok}</td>
+                  </tr>
+                `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Transaksi -->
+    <div class="card mt-3">
+      <div class="card-header"><i class="bi bi-clock-history"></i> Transaksi Terbaru</div>
+      <table class="data-table">
+        <thead><tr><th>Kode Transaksi</th><th>Tanggal</th><th>Barang</th><th>Jumlah</th><th>Tipe</th></tr></thead>
+        <tbody>
+          ${[...DB.barangMasuk.slice(-3).map(t=>({...t, tipe:'masuk'})), ...DB.barangKeluar.slice(-2).map(t=>({...t,tipe:'keluar'}))]
+            .sort((a,b)=>new Date(b.tanggal_masuk||b.tanggal_keluar)-new Date(a.tanggal_masuk||a.tanggal_keluar))
+            .map(t=>`
+              <tr>
+                <td><code style="font-size:11px;">${t.kode_transaksi}</code></td>
+                <td>${t.tanggal_masuk||t.tanggal_keluar}</td>
+                <td>${DB.getBarang(t.barang_id)?.nama_barang||'-'}</td>
+                <td>${t.jumlah_masuk||t.jumlah_keluar}</td>
+                <td><span class="badge ${t.tipe==='masuk'?'badge-success':'badge-danger'}">${t.tipe==='masuk'?'Masuk':'Keluar'}</span></td>
+              </tr>
+            `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderChart() {
+  const ctx = document.getElementById('barChart');
+  if (!ctx) return;
+  // Group by month
+  const labels = ['Jan','Feb','Mar','Apr','Mei','Jun'];
+  const masukData = [0, 0, DB.barangMasuk.reduce((a,b)=>a+b.jumlah_masuk,0), 0, 0, 0];
+  const keluarData = [0, 0, DB.barangKeluar.reduce((a,b)=>a+b.jumlah_keluar,0), 0, 0, 0];
+  chartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Barang Masuk', data: masukData, backgroundColor: '#0d6efd', borderRadius: 5 },
+        { label: 'Barang Keluar', data: keluarData, backgroundColor: '#dc3545', borderRadius: 5 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'top', labels: { font: { family: 'Inter', size: 12 } } } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: '#f0f0f0' }, ticks: { font: { family: 'Inter', size: 11 } } },
+        x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 11 } } }
+      }
+    }
+  });
+}
+
+/* ============================================================
+   PAGE: DATA BARANG
+============================================================ */
+function renderBarang() {
+  return `
+    <div class="page-header">
+      <h1 class="page-title">Data Barang</h1>
+      <button class="btn btn-primary" onclick="openModalBarang()"><i class="bi bi-plus-lg"></i> Tambah Barang</button>
+    </div>
+    <div class="card">
+      <div class="table-controls">
+        <div class="entries-info">Show <select onchange="''"><option>10</option><option>25</option><option>50</option></select> entries</div>
+        <div class="table-search"><label>Search:</label><input type="text" id="searchBarang" oninput="filterBarang()" /></div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="data-table" id="tblBarang">
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Kode Barang</th>
+              <th>Nama Barang</th>
+              <th>Jenis</th>
+              <th>Satuan</th>
+              <th>Stok</th>
+              <th>Status</th>
+              <th>Opsi</th>
+            </tr>
+          </thead>
+          <tbody id="bodyBarang">
+            ${renderBarangRows(DB.barangs)}
+          </tbody>
+        </table>
+      </div>
+      <div class="table-footer">
+        <span>Showing 1 to ${DB.barangs.length} of ${DB.barangs.length} entries</span>
+        <div class="pagination">
+          <button class="page-btn active">1</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderBarangRows(data) {
+  if (data.length === 0) return '<tr><td colspan="8" class="text-center text-muted" style="padding:20px;">Tidak ada data</td></tr>';
+  return data.map((b,i) => {
+    const j = DB.getJenis(b.jenis_id);
+    const s = DB.getSatuan(b.satuan_id);
+    const statusClass = b.stok <= 0 ? 'badge-danger' : b.stok < 10 ? 'badge-warning' : 'badge-success';
+    const statusText = b.stok <= 0 ? 'Habis' : b.stok < 10 ? 'Kritis' : 'Aman';
+    return `
+      <tr>
+        <td>${i+1}</td>
+        <td><code style="font-size:11.5px;background:#f8f9fa;padding:2px 6px;border-radius:4px;">${b.kode_barang}</code></td>
+        <td><strong>${b.nama_barang}</strong><br/><span class="small text-muted">${b.deskripsi||''}</span></td>
+        <td>${j ? j.nama_jenis : '<span class="text-muted">-</span>'}</td>
+        <td>${s ? s.nama_satuan : '<span class="text-muted">-</span>'}</td>
+        <td><strong>${b.stok}</strong></td>
+        <td><span class="badge ${statusClass}">${statusText}</span></td>
+        <td>
+          <div class="flex gap-2">
+            <button class="btn btn-primary btn-sm btn-icon" onclick="editBarang(${b.id})" title="Edit"><i class="bi bi-pencil-fill"></i></button>
+            <button class="btn btn-danger btn-sm btn-icon" onclick="hapusData('barangs',${b.id},'${b.nama_barang}')" title="Hapus"><i class="bi bi-trash-fill"></i></button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function filterBarang() {
+  const q = document.getElementById('searchBarang').value.toLowerCase();
+  const filtered = DB.barangs.filter(b =>
+    b.kode_barang.toLowerCase().includes(q) ||
+    b.nama_barang.toLowerCase().includes(q) ||
+    (DB.getJenis(b.jenis_id)?.nama_jenis||'').toLowerCase().includes(q)
+  );
+  document.getElementById('bodyBarang').innerHTML = renderBarangRows(filtered);
+}
+
+function openModalBarang(id = null) {
+  editId = id;
+  document.getElementById('modalBarangTitle').textContent = id ? 'Edit Barang' : 'Tambah Barang';
+  // Populate selects
+  const jenisSel = document.getElementById('fJenisBarang');
+  const satuanSel = document.getElementById('fSatuanBarang');
+  jenisSel.innerHTML = '<option value="">-- Pilih Jenis --</option>' + DB.jenis.map(j=>`<option value="${j.id}">${j.nama_jenis}</option>`).join('');
+  satuanSel.innerHTML = '<option value="">-- Pilih Satuan --</option>' + DB.satuans.map(s=>`<option value="${s.id}">${s.nama_satuan}</option>`).join('');
+
+  if (id) {
+    const b = DB.getBarang(id);
+    document.getElementById('fKodeBarang').value = b.kode_barang;
+    document.getElementById('fNamaBarang').value = b.nama_barang;
+    document.getElementById('fStok').value = b.stok;
+    document.getElementById('fDeskripsi').value = b.deskripsi||'';
+    jenisSel.value = b.jenis_id || '';
+    satuanSel.value = b.satuan_id || '';
+  } else {
+    document.getElementById('fKodeBarang').value = 'MBG-0' + String(Date.now()).slice(-4);
+    document.getElementById('fNamaBarang').value = '';
+    document.getElementById('fStok').value = '0';
+    document.getElementById('fDeskripsi').value = '';
+    jenisSel.value = '';
+    satuanSel.value = '';
+  }
+  openModal('modalBarang');
+}
+
+function editBarang(id) { openModalBarang(id); }
+
+function saveBarang() {
+  const kode = document.getElementById('fKodeBarang').value.trim();
+  const nama = document.getElementById('fNamaBarang').value.trim();
+  const stok = parseInt(document.getElementById('fStok').value) || 0;
+  const deskripsi = document.getElementById('fDeskripsi').value.trim();
+  const jenis_id = parseInt(document.getElementById('fJenisBarang').value) || null;
+  const satuan_id = parseInt(document.getElementById('fSatuanBarang').value) || null;
+
+  if (!kode || !nama) { showToast('Kode dan Nama Barang wajib diisi!', 'error'); return; }
+
+  if (editId) {
+    const b = DB.getBarang(editId);
+    Object.assign(b, { kode_barang: kode, nama_barang: nama, stok, deskripsi, jenis_id, satuan_id });
+    showToast('Data barang berhasil diperbarui!');
+  } else {
+    DB.barangs.push({ id: DB.nextId.barangs++, kode_barang: kode, nama_barang: nama, deskripsi, stok, jenis_id, satuan_id });
+    showToast('Data barang berhasil ditambahkan!');
+  }
+  closeModal('modalBarang');
+  navigate('barang');
+}
+
+/* ============================================================
+   PAGE: JENIS
+============================================================ */
+function renderJenis() {
+  return `
+    <div class="page-header">
+      <h1 class="page-title">Jenis Barang</h1>
+      <button class="btn btn-primary" onclick="openModalJenis()"><i class="bi bi-plus-lg"></i> Tambah Jenis</button>
+    </div>
+    <div class="card">
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr><th>No</th><th>Nama Jenis</th><th>Opsi</th></tr></thead>
+          <tbody>
+            ${DB.jenis.map((j,i)=>`
+              <tr>
+                <td>${i+1}</td>
+                <td>${j.nama_jenis}</td>
+                <td>
+                  <div class="flex gap-2">
+                    <button class="btn btn-primary btn-sm btn-icon" onclick="editJenis(${j.id})"><i class="bi bi-pencil-fill"></i></button>
+                    <button class="btn btn-danger btn-sm btn-icon" onclick="hapusData('jenis',${j.id},'${j.nama_jenis}')"><i class="bi bi-trash-fill"></i></button>
+                  </div>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function openModalJenis(id=null) {
+  editId = id; editType = 'jenis';
+  document.getElementById('modalJenisTitle').textContent = id ? 'Edit Jenis' : 'Tambah Jenis Barang';
+  document.getElementById('fNamaJenis').value = id ? DB.getJenis(id)?.nama_jenis||'' : '';
+  openModal('modalJenis');
+}
+function editJenis(id) { openModalJenis(id); }
+function saveJenis() {
+  const nama = document.getElementById('fNamaJenis').value.trim();
+  if (!nama) { showToast('Nama Jenis wajib diisi!', 'error'); return; }
+  if (editId) {
+    DB.getJenis(editId).nama_jenis = nama;
+    showToast('Jenis berhasil diperbarui!');
+  } else {
+    DB.jenis.push({ id: DB.nextId.jenis++, nama_jenis: nama });
+    showToast('Jenis berhasil ditambahkan!');
+  }
+  closeModal('modalJenis');
+  navigate('jenis');
+}
+
+/* ============================================================
+   PAGE: SATUAN
+============================================================ */
+function renderSatuan() {
+  return `
+    <div class="page-header">
+      <h1 class="page-title">Satuan Barang</h1>
+      <button class="btn btn-primary" onclick="openModalSatuan()"><i class="bi bi-plus-lg"></i> Tambah Satuan</button>
+    </div>
+    <div class="card">
+      <table class="data-table">
+        <thead><tr><th>No</th><th>Nama Satuan</th><th>Opsi</th></tr></thead>
+        <tbody>
+          ${DB.satuans.map((s,i)=>`
+            <tr>
+              <td>${i+1}</td>
+              <td>${s.nama_satuan}</td>
+              <td>
+                <div class="flex gap-2">
+                  <button class="btn btn-primary btn-sm btn-icon" onclick="editSatuan(${s.id})"><i class="bi bi-pencil-fill"></i></button>
+                  <button class="btn btn-danger btn-sm btn-icon" onclick="hapusData('satuans',${s.id},'${s.nama_satuan}')"><i class="bi bi-trash-fill"></i></button>
+                </div>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function openModalSatuan(id=null) {
+  editId = id; editType = 'satuans';
+  document.getElementById('modalSatuanTitle').textContent = id ? 'Edit Satuan' : 'Tambah Satuan';
+  document.getElementById('fNamaSatuan').value = id ? DB.getSatuan(id)?.nama_satuan||'' : '';
+  openModal('modalSatuan');
+}
+function editSatuan(id) { openModalSatuan(id); }
+function saveSatuan() {
+  const nama = document.getElementById('fNamaSatuan').value.trim();
+  if (!nama) { showToast('Nama Satuan wajib diisi!', 'error'); return; }
+  if (editId) {
+    DB.getSatuan(editId).nama_satuan = nama;
+    showToast('Satuan berhasil diperbarui!');
+  } else {
+    DB.satuans.push({ id: DB.nextId.satuans++, nama_satuan: nama });
+    showToast('Satuan berhasil ditambahkan!');
+  }
+  closeModal('modalSatuan');
+  navigate('satuan');
+}
+
+/* ============================================================
+   PAGE: SUPPLIER
+============================================================ */
+function renderSupplier() {
+  return `
+    <div class="page-header">
+      <h1 class="page-title">Data Supplier</h1>
+      <button class="btn btn-primary" onclick="openModalSupplier()"><i class="bi bi-plus-lg"></i> Supplier</button>
+    </div>
+    <div class="card">
+      <div class="table-controls">
+        <div class="entries-info">Show <select><option>10</option><option>25</option></select> entries</div>
+        <div class="table-search"><label>Search:</label><input type="text" id="searchSupplier" oninput="filterSupplier()" /></div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="data-table" id="tblSupplier">
+          <thead><tr><th>No</th><th>Nama Supplier</th><th>Kontak</th><th>Email</th><th>Alamat</th><th>Opsi</th></tr></thead>
+          <tbody id="bodySupplier">${renderSupplierRows(DB.suppliers)}</tbody>
+        </table>
+      </div>
+      <div class="table-footer">
+        <span>Showing 1 to ${DB.suppliers.length} of ${DB.suppliers.length} entries</span>
+        <div class="pagination"><button class="page-btn active">1</button></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSupplierRows(data) {
+  return data.map((s,i)=>`
+    <tr>
+      <td>${i+1}</td>
+      <td><strong>${s.nama_supplier}</strong></td>
+      <td>${s.kontak}</td>
+      <td>${s.email||'-'}</td>
+      <td>${s.alamat}</td>
+      <td>
+        <div class="flex gap-2">
+          <button class="btn btn-warning btn-sm btn-icon" onclick="editSupplier(${s.id})"><i class="bi bi-pencil-fill"></i></button>
+          <button class="btn btn-danger btn-sm btn-icon" onclick="hapusData('suppliers',${s.id},'${s.nama_supplier}')"><i class="bi bi-trash-fill"></i></button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterSupplier() {
+  const q = document.getElementById('searchSupplier').value.toLowerCase();
+  document.getElementById('bodySupplier').innerHTML = renderSupplierRows(DB.suppliers.filter(s=>s.nama_supplier.toLowerCase().includes(q)||s.kontak.includes(q)));
+}
+
+function openModalSupplier(id=null) {
+  editId = id;
+  document.getElementById('modalSupplierTitle').textContent = id ? 'Edit Supplier' : 'Tambah Supplier';
+  if (id) {
+    const s = DB.getSupplier(id);
+    document.getElementById('fNamaSupplier').value = s.nama_supplier;
+    document.getElementById('fKontakSupplier').value = s.kontak;
+    document.getElementById('fEmailSupplier').value = s.email||'';
+    document.getElementById('fAlamatSupplier').value = s.alamat||'';
+  } else {
+    ['fNamaSupplier','fKontakSupplier','fEmailSupplier','fAlamatSupplier'].forEach(id=>document.getElementById(id).value='');
+  }
+  openModal('modalSupplier');
+}
+function editSupplier(id) { openModalSupplier(id); }
+function saveSupplier() {
+  const nama = document.getElementById('fNamaSupplier').value.trim();
+  if (!nama) { showToast('Nama Supplier wajib diisi!', 'error'); return; }
+  const data = { nama_supplier: nama, kontak: document.getElementById('fKontakSupplier').value.trim(), email: document.getElementById('fEmailSupplier').value.trim(), alamat: document.getElementById('fAlamatSupplier').value.trim() };
+  if (editId) { Object.assign(DB.getSupplier(editId), data); showToast('Supplier berhasil diperbarui!'); }
+  else { DB.suppliers.push({ id: DB.nextId.suppliers++, ...data }); showToast('Supplier berhasil ditambahkan!'); }
+  closeModal('modalSupplier');
+  navigate('supplier');
+}
+
+/* ============================================================
+   PAGE: CUSTOMER
+============================================================ */
+function renderCustomer() {
+  return `
+    <div class="page-header">
+      <h1 class="page-title">Data Customer</h1>
+      <button class="btn btn-primary" onclick="openModalCustomer()"><i class="bi bi-plus-lg"></i> Customer</button>
+    </div>
+    <div class="card">
+      <div class="table-controls">
+        <div class="entries-info">Show <select><option>10</option><option>25</option></select> entries</div>
+        <div class="table-search"><label>Search:</label><input type="text" id="searchCustomer" oninput="filterCustomer()" /></div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr><th>No</th><th>Nama Customer</th><th>Kontak</th><th>Alamat</th><th>Opsi</th></tr></thead>
+          <tbody id="bodyCustomer">${renderCustomerRows(DB.customers)}</tbody>
+        </table>
+      </div>
+      <div class="table-footer">
+        <span>Showing 1 to ${DB.customers.length} of ${DB.customers.length} entries</span>
+        <div class="pagination"><button class="page-btn active">1</button></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderCustomerRows(data) {
+  return data.map((c,i)=>`
+    <tr>
+      <td>${i+1}</td>
+      <td><strong>${c.nama_customer}</strong></td>
+      <td>${c.kontak||'-'}</td>
+      <td>${c.alamat}</td>
+      <td>
+        <div class="flex gap-2">
+          <button class="btn btn-warning btn-sm btn-icon" onclick="editCustomer(${c.id})"><i class="bi bi-pencil-fill"></i></button>
+          <button class="btn btn-danger btn-sm btn-icon" onclick="hapusData('customers',${c.id},'${c.nama_customer}')"><i class="bi bi-trash-fill"></i></button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterCustomer() {
+  const q = document.getElementById('searchCustomer').value.toLowerCase();
+  document.getElementById('bodyCustomer').innerHTML = renderCustomerRows(DB.customers.filter(c=>c.nama_customer.toLowerCase().includes(q)||c.alamat.toLowerCase().includes(q)));
+}
+
+function openModalCustomer(id=null) {
+  editId = id;
+  document.getElementById('modalCustomerTitle').textContent = id ? 'Edit Customer' : 'Tambah Customer';
+  if (id) {
+    const c = DB.getCustomer(id);
+    document.getElementById('fNamaCustomer').value = c.nama_customer;
+    document.getElementById('fKontakCustomer').value = c.kontak||'';
+    document.getElementById('fEmailCustomer').value = c.email||'';
+    document.getElementById('fAlamatCustomer').value = c.alamat||'';
+  } else {
+    ['fNamaCustomer','fKontakCustomer','fEmailCustomer','fAlamatCustomer'].forEach(id=>document.getElementById(id).value='');
+  }
+  openModal('modalCustomer');
+}
+function editCustomer(id) { openModalCustomer(id); }
+function saveCustomer() {
+  const nama = document.getElementById('fNamaCustomer').value.trim();
+  if (!nama) { showToast('Nama Customer wajib diisi!', 'error'); return; }
+  const data = { nama_customer: nama, kontak: document.getElementById('fKontakCustomer').value.trim(), email: document.getElementById('fEmailCustomer').value.trim(), alamat: document.getElementById('fAlamatCustomer').value.trim() };
+  if (editId) { Object.assign(DB.getCustomer(editId), data); showToast('Customer berhasil diperbarui!'); }
+  else { DB.customers.push({ id: DB.nextId.customers++, ...data }); showToast('Customer berhasil ditambahkan!'); }
+  closeModal('modalCustomer');
+  navigate('customer');
+}
+
+/* ============================================================
+   PAGE: BARANG MASUK
+============================================================ */
+function renderBarangMasuk() {
+  return `
+    <div class="page-header">
+      <h1 class="page-title">Barang Masuk</h1>
+      <button class="btn btn-success" onclick="openBarangMasukModal()"><i class="bi bi-plus-lg"></i> Barang Masuk</button>
+    </div>
+    <div class="card">
+      <div class="table-controls">
+        <div class="entries-info">Show <select><option>10</option><option>25</option></select> entries</div>
+        <div class="table-search"><label>Search:</label><input type="text" /></div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr><th>No</th><th>Kode Transaksi</th><th>Tanggal Masuk</th><th>Nama Barang</th><th>Stok Masuk</th><th>Supplier</th><th>Opsi</th></tr></thead>
+          <tbody>
+            ${DB.barangMasuk.map((t,i)=>{
+              const b = DB.getBarang(t.barang_id);
+              const s = DB.getSupplier(t.supplier_id);
+              return `
+                <tr>
+                  <td>${i+1}</td>
+                  <td><code style="font-size:11px;background:#f8f9fa;padding:2px 6px;border-radius:4px;">${t.kode_transaksi}</code></td>
+                  <td>${t.tanggal_masuk}</td>
+                  <td>${b?.nama_barang||'-'}</td>
+                  <td><span class="badge badge-success">+${t.jumlah_masuk}</span></td>
+                  <td>${s?.nama_supplier||'-'}</td>
+                  <td>
+                    <button class="btn btn-danger btn-sm btn-icon" onclick="hapusTrxMasuk(${t.id})"><i class="bi bi-trash-fill"></i></button>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="table-footer">
+        <span>Showing 1 to ${DB.barangMasuk.length} of ${DB.barangMasuk.length} entries</span>
+        <div class="pagination"><button class="page-btn active">1</button></div>
+      </div>
+    </div>
+  `;
+}
+
+function openBarangMasukModal() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('fKodeTrxMasuk').value = 'TRX-IN-' + new Date().getFullYear() + '-' + (new Date().getMonth()+1) + '-' + new Date().getDate() + '-' + Math.floor(Math.random()*9000+1000);
+  document.getElementById('fTanggalMasuk').value = today;
+  document.getElementById('fJumlahMasuk').value = '';
+  document.getElementById('fBarangMasuk').innerHTML = DB.barangs.map(b=>`<option value="${b.id}">${b.nama_barang} (Stok: ${b.stok})</option>`).join('');
+  document.getElementById('fSupplierMasuk').innerHTML = DB.suppliers.map(s=>`<option value="${s.id}">${s.nama_supplier}</option>`).join('');
+  openModal('modalBarangMasuk');
+}
+
+function saveBarangMasuk() {
+  const kode = document.getElementById('fKodeTrxMasuk').value;
+  const tanggal = document.getElementById('fTanggalMasuk').value;
+  const barang_id = parseInt(document.getElementById('fBarangMasuk').value);
+  const jumlah = parseInt(document.getElementById('fJumlahMasuk').value);
+  const supplier_id = parseInt(document.getElementById('fSupplierMasuk').value);
+
+  if (!tanggal || !barang_id || !jumlah || jumlah <= 0 || !supplier_id) { showToast('Semua field wajib diisi dengan benar!', 'error'); return; }
+
+  // Update stok
+  const b = DB.getBarang(barang_id);
+  b.stok += jumlah;
+  DB.barangMasuk.push({ id: DB.nextId.barangMasuk++, kode_transaksi: kode, tanggal_masuk: tanggal, barang_id, jumlah_masuk: jumlah, supplier_id, user_id: DB.currentUser.id });
+
+  // Log aktivitas
+  DB.aktivitas.unshift({ id: Date.now(), user: DB.currentUser.name, aksi: `Tambah barang masuk: ${kode}`, waktu: new Date().toLocaleString('id-ID'), ip: '192.168.1.1' });
+
+  showToast(`Berhasil! Stok ${b.nama_barang} bertambah ${jumlah} menjadi ${b.stok}`);
+  closeModal('modalBarangMasuk');
+  navigate('barang-masuk');
+}
+
+function hapusTrxMasuk(id) {
+  hapusData('barangMasuk', id, 'transaksi masuk ini');
+}
+
+/* ============================================================
+   PAGE: BARANG KELUAR
+============================================================ */
+function renderBarangKeluar() {
+  return `
+    <div class="page-header">
+      <h1 class="page-title">Barang Keluar</h1>
+      <button class="btn btn-warning" onclick="openBarangKeluarModal()"><i class="bi bi-plus-lg"></i> Barang Keluar</button>
+    </div>
+    <div class="card">
+      <div class="table-controls">
+        <div class="entries-info">Show <select><option>10</option><option>25</option></select> entries</div>
+        <div class="table-search"><label>Search:</label><input type="text" /></div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr><th>No</th><th>Kode Transaksi</th><th>Tanggal Keluar</th><th>Nama Barang</th><th>Stok Keluar</th><th>Customer</th><th>Opsi</th></tr></thead>
+          <tbody>
+            ${DB.barangKeluar.map((t,i)=>{
+              const b = DB.getBarang(t.barang_id);
+              const c = DB.getCustomer(t.customer_id);
+              return `
+                <tr>
+                  <td>${i+1}</td>
+                  <td><code style="font-size:11px;background:#f8f9fa;padding:2px 6px;border-radius:4px;">${t.kode_transaksi}</code></td>
+                  <td>${t.tanggal_keluar}</td>
+                  <td>${b?.nama_barang||'-'}</td>
+                  <td><span class="badge badge-danger">-${t.jumlah_keluar}</span></td>
+                  <td>${c?.nama_customer||'-'}</td>
+                  <td>
+                    <button class="btn btn-danger btn-sm btn-icon" onclick="hapusTrxKeluar(${t.id})"><i class="bi bi-trash-fill"></i></button>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="table-footer">
+        <span>Showing 1 to ${DB.barangKeluar.length} of ${DB.barangKeluar.length} entries</span>
+        <div class="pagination"><button class="page-btn active">1</button></div>
+      </div>
+    </div>
+  `;
+}
+
+function openBarangKeluarModal() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('fKodeTrxKeluar').value = 'TRX-OUT-' + new Date().getFullYear() + '-' + (new Date().getMonth()+1) + '-' + new Date().getDate() + '-' + Math.floor(Math.random()*9000+1000);
+  document.getElementById('fTanggalKeluar').value = today;
+  document.getElementById('fJumlahKeluar').value = '';
+  document.getElementById('fBarangKeluar').innerHTML = DB.barangs.map(b=>`<option value="${b.id}">${b.nama_barang} (Stok: ${b.stok})</option>`).join('');
+  document.getElementById('fCustomerKeluar').innerHTML = DB.customers.map(c=>`<option value="${c.id}">${c.nama_customer}</option>`).join('');
+  openModal('modalBarangKeluar');
+}
+
+function saveBarangKeluar() {
+  const kode = document.getElementById('fKodeTrxKeluar').value;
+  const tanggal = document.getElementById('fTanggalKeluar').value;
+  const barang_id = parseInt(document.getElementById('fBarangKeluar').value);
+  const jumlah = parseInt(document.getElementById('fJumlahKeluar').value);
+  const customer_id = parseInt(document.getElementById('fCustomerKeluar').value);
+
+  if (!tanggal || !barang_id || !jumlah || jumlah <= 0 || !customer_id) { showToast('Semua field wajib diisi dengan benar!', 'error'); return; }
+
+  const b = DB.getBarang(barang_id);
+  if (b.stok < jumlah) { showToast(`Stok ${b.nama_barang} tidak cukup! Sisa stok: ${b.stok}`, 'error'); return; }
+
+  b.stok -= jumlah;
+  DB.barangKeluar.push({ id: DB.nextId.barangKeluar++, kode_transaksi: kode, tanggal_keluar: tanggal, barang_id, jumlah_keluar: jumlah, customer_id, user_id: DB.currentUser.id });
+
+  DB.aktivitas.unshift({ id: Date.now(), user: DB.currentUser.name, aksi: `Tambah barang keluar: ${kode}`, waktu: new Date().toLocaleString('id-ID'), ip: '192.168.1.1' });
+
+  showToast(`Berhasil! Stok ${b.nama_barang} berkurang ${jumlah} menjadi ${b.stok}`);
+  closeModal('modalBarangKeluar');
+  navigate('barang-keluar');
+}
+
+function hapusTrxKeluar(id) {
+  hapusData('barangKeluar', id, 'transaksi keluar ini');
+}
+
+/* ============================================================
+   PAGE: STOK / LAPORAN
+============================================================ */
+function renderStok() {
+  const totalStok = DB.barangs.reduce((a,b)=>a+b.stok,0);
+  const stokAman = DB.barangs.filter(b=>b.stok>=10).length;
+  const stokKritis = DB.barangs.filter(b=>b.stok>0&&b.stok<10).length;
+  const stokHabis = DB.barangs.filter(b=>b.stok<=0).length;
+
+  return `
+    <div class="page-header">
+      <h1 class="page-title">Laporan Stok Barang</h1>
+      <button class="btn btn-danger" onclick="cetakLaporan()"><i class="bi bi-printer-fill"></i> Cetak Laporan PDF</button>
+    </div>
+
+    <!-- Summary -->
+    <div class="report-summary">
+      <div class="report-summary-item">
+        <div class="val" style="color:var(--primary)">${totalStok}</div>
+        <div class="lbl">Total Unit Stok</div>
+      </div>
+      <div class="report-summary-item">
+        <div class="val" style="color:var(--success)">${stokAman}</div>
+        <div class="lbl">Barang Stok Aman</div>
+      </div>
+      <div class="report-summary-item">
+        <div class="val" style="color:var(--warning)">${stokKritis}</div>
+        <div class="lbl">Stok Kritis / Habis</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><i class="bi bi-table"></i> Rekap Stok Per Barang <span class="small text-muted" style="font-weight:400; margin-left:8px;">Update: ${new Date().toLocaleDateString('id-ID')}</span></div>
+      <div style="overflow-x:auto;">
+        <table class="data-table" id="tblStokLaporan">
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Kode Barang</th>
+              <th>Nama Barang</th>
+              <th>Jenis</th>
+              <th>Satuan</th>
+              <th>Total Masuk</th>
+              <th>Total Keluar</th>
+              <th>Sisa Stok</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${DB.barangs.map((b,i)=>{
+              const totalMasuk = DB.barangMasuk.filter(t=>t.barang_id===b.id).reduce((a,t)=>a+t.jumlah_masuk,0);
+              const totalKeluar = DB.barangKeluar.filter(t=>t.barang_id===b.id).reduce((a,t)=>a+t.jumlah_keluar,0);
+              const j = DB.getJenis(b.jenis_id);
+              const s = DB.getSatuan(b.satuan_id);
+              const stClass = b.stok<=0?'badge-danger':b.stok<10?'badge-warning':'badge-success';
+              const stText = b.stok<=0?'Habis':b.stok<10?'Kritis':'Aman';
+              return `
+                <tr>
+                  <td>${i+1}</td>
+                  <td><code style="font-size:11px;">${b.kode_barang}</code></td>
+                  <td>${b.nama_barang}</td>
+                  <td>${j?.nama_jenis||'-'}</td>
+                  <td>${s?.nama_satuan||'-'}</td>
+                  <td style="color:var(--success);font-weight:600;">+${totalMasuk}</td>
+                  <td style="color:var(--danger);font-weight:600;">-${totalKeluar}</td>
+                  <td><strong>${b.stok}</strong></td>
+                  <td><span class="badge ${stClass}">${stText}</span></td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function cetakLaporan() {
+  const win = window.open('', '_blank');
+  const rows = DB.barangs.map((b,i)=>{
+    const totalMasuk = DB.barangMasuk.filter(t=>t.barang_id===b.id).reduce((a,t)=>a+t.jumlah_masuk,0);
+    const totalKeluar = DB.barangKeluar.filter(t=>t.barang_id===b.id).reduce((a,t)=>a+t.jumlah_keluar,0);
+    const j = DB.getJenis(b.jenis_id);
+    const s = DB.getSatuan(b.satuan_id);
+    const stText = b.stok<=0?'Habis':b.stok<10?'Kritis':'Aman';
+    return `<tr><td>${i+1}</td><td>${b.kode_barang}</td><td>${b.nama_barang}</td><td>${j?.nama_jenis||'-'}</td><td>${s?.nama_satuan||'-'}</td><td>${totalMasuk}</td><td>${totalKeluar}</td><td>${b.stok}</td><td>${stText}</td></tr>`;
+  }).join('');
+
+  win.document.write(`
+    <!DOCTYPE html><html lang="id"><head>
+    <meta charset="UTF-8"><title>Laporan Stok Barang</title>
+    <style>
+      body { font-family: Arial, sans-serif; font-size: 12px; padding: 24px; }
+      h2 { text-align: center; font-size: 16px; margin-bottom: 4px; }
+      p { text-align: center; color: #666; font-size: 11px; margin-bottom: 20px; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
+      th { background: #f0f0f0; font-weight: bold; }
+      tr:nth-child(even) { background: #f9f9f9; }
+    </style></head><body>
+    <h2>LAPORAN STOK BARANG</h2>
+    <p>Inventory Gudang &nbsp;|&nbsp; Dicetak: ${new Date().toLocaleDateString('id-ID', {year:'numeric',month:'long',day:'numeric'})}</p>
+    <table>
+      <thead><tr><th>No</th><th>Kode</th><th>Nama Barang</th><th>Jenis</th><th>Satuan</th><th>Total Masuk</th><th>Total Keluar</th><th>Sisa Stok</th><th>Status</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    </body></html>
+  `);
+  win.document.close();
+  setTimeout(()=>win.print(), 400);
+}
+
+/* ============================================================
+   PAGE: DATA PENGGUNA
+============================================================ */
+function renderPengguna() {
+  return `
+    <div class="page-header">
+      <h1 class="page-title">Data Pengguna</h1>
+      <button class="btn btn-primary" onclick="openModalPengguna()"><i class="bi bi-plus-lg"></i> Tambah Pengguna</button>
+    </div>
+    <div class="card">
+      <div class="table-controls">
+        <div class="entries-info">Show <select><option>10</option><option>25</option></select> entries</div>
+        <div class="table-search"><label>Search:</label><input type="text" /></div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr><th>No</th><th>Nama</th><th>Email</th><th>Role</th><th>Opsi</th></tr></thead>
+          <tbody>
+            ${DB.users.map((u,i)=>`
+              <tr>
+                <td>${i+1}</td>
+                <td><div class="flex items-center gap-2"><div style="width:30px;height:30px;background:var(--primary);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;">${u.name.charAt(0)}</div> ${u.name}</div></td>
+                <td>${u.email}</td>
+                <td><span class="badge ${u.role==='pemiliktoko'?'badge-primary':'badge-success'}">${u.role}</span></td>
+                <td>
+                  <div class="flex gap-2">
+                    <button class="btn btn-warning btn-sm btn-icon" onclick="editPengguna(${u.id})"><i class="bi bi-pencil-fill"></i></button>
+                    <button class="btn btn-danger btn-sm btn-icon" onclick="hapusData('users',${u.id},'${u.name}')" ${u.id===DB.currentUser.id?'disabled title="Tidak bisa hapus akun sendiri"':''}><i class="bi bi-trash-fill"></i></button>
+                  </div>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="table-footer">
+        <span>Showing 1 to ${DB.users.length} of ${DB.users.length} entries</span>
+        <div class="pagination"><button class="page-btn active">Previous</button><button class="page-btn active">1</button><button class="page-btn">Next</button></div>
+      </div>
+    </div>
+    <p class="small text-muted" style="text-align:center;">Copyright © 2023</p>
+  `;
+}
+
+function openModalPengguna(id=null) {
+  editId = id;
+  document.getElementById('modalPenggunaTitle').textContent = id ? 'Edit Pengguna' : 'Tambah Pengguna';
+  if (id) {
+    const u = DB.users.find(u=>u.id===id);
+    document.getElementById('fNamaPengguna').value = u.name;
+    document.getElementById('fEmailPengguna').value = u.email;
+    document.getElementById('fRolePengguna').value = u.role;
+    document.getElementById('fPasswordPengguna').value = '';
+  } else {
+    ['fNamaPengguna','fEmailPengguna','fPasswordPengguna'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('fRolePengguna').value = 'admin-gudang';
+  }
+  openModal('modalPengguna');
+}
+function editPengguna(id) { openModalPengguna(id); }
+function savePengguna() {
+  const nama = document.getElementById('fNamaPengguna').value.trim();
+  const email = document.getElementById('fEmailPengguna').value.trim();
+  const role = document.getElementById('fRolePengguna').value;
+  const pass = document.getElementById('fPasswordPengguna').value;
+  if (!nama || !email) { showToast('Nama dan Email wajib diisi!', 'error'); return; }
+  if (editId) {
+    const u = DB.users.find(u=>u.id===editId);
+    Object.assign(u, { name: nama, email, role });
+    if (pass) u.password = pass;
+    showToast('Pengguna berhasil diperbarui!');
+  } else {
+    if (!pass) { showToast('Password wajib diisi untuk pengguna baru!', 'error'); return; }
+    DB.users.push({ id: DB.nextId.users++, name: nama, email, password: pass, role });
+    showToast('Pengguna berhasil ditambahkan!');
+  }
+  closeModal('modalPengguna');
+  navigate('pengguna');
+}
+
+/* ============================================================
+   PAGE: HAK AKSES/ROLE
+============================================================ */
+function renderHakAkses() {
+  return `
+    <div class="page-header"><h1 class="page-title">Hak Akses / Role</h1></div>
+    <div class="card">
+      <div class="card-body">
+        <table class="data-table">
+          <thead>
+            <tr><th>Fitur / Modul</th><th style="text-align:center">Pemilik Toko</th><th style="text-align:center">Admin Gudang</th></tr>
+          </thead>
+          <tbody>
+            ${[
+              ['Dashboard', true, true],
+              ['Data Barang (CRUD)', true, true],
+              ['Jenis & Satuan (CRUD)', true, true],
+              ['Supplier (CRUD)', true, true],
+              ['Customer (CRUD)', true, true],
+              ['Input Barang Masuk', true, true],
+              ['Input Barang Keluar', true, true],
+              ['Laporan Stok', true, false],
+              ['Cetak Laporan PDF', true, false],
+              ['Manajemen Pengguna', true, false],
+              ['Hak Akses / Role', true, false],
+              ['Log Aktivitas User', true, false],
+            ].map(([feat, pemilik, admin])=>`
+              <tr>
+                <td>${feat}</td>
+                <td style="text-align:center;"><i class="bi ${pemilik?'bi-check-circle-fill':'bi-x-circle-fill'}" style="color:${pemilik?'var(--success)':'var(--danger)'};font-size:18px;"></i></td>
+                <td style="text-align:center;"><i class="bi ${admin?'bi-check-circle-fill':'bi-x-circle-fill'}" style="color:${admin?'var(--success)':'var(--danger)'};font-size:18px;"></i></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+/* ============================================================
+   PAGE: AKTIVITAS USER
+============================================================ */
+function renderAktivitas() {
+  return `
+    <div class="page-header">
+      <h1 class="page-title">Log Aktivitas User</h1>
+      <div class="flex gap-2">
+        <input type="text" placeholder="Cari aktivitas..." class="form-control" style="width:220px;" />
+        <button class="btn btn-secondary"><i class="bi bi-funnel"></i> Filter</button>
+      </div>
+    </div>
+    <div class="card">
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr><th>No</th><th>User</th><th>Aksi</th><th>Waktu</th><th>IP Address</th></tr></thead>
+          <tbody>
+            ${DB.aktivitas.map((a,i)=>`
+              <tr>
+                <td>${i+1}</td>
+                <td><div class="flex items-center gap-2"><div style="width:26px;height:26px;background:var(--primary);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:11px;">${a.user.charAt(0)}</div> ${a.user}</div></td>
+                <td>${a.aksi}</td>
+                <td><span class="text-muted">${a.waktu}</span></td>
+                <td><code style="font-size:11px;">${a.ip}</code></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+/* ============================================================
+   HAPUS DATA (Universal)
+============================================================ */
+function hapusData(collection, id, label) {
+  document.getElementById('hapusMsg').textContent = `Apakah Anda yakin ingin menghapus "${label}"?`;
+  document.getElementById('btnKonfirmasiHapus').onclick = () => {
+    const arr = DB[collection];
+    const idx = arr.findIndex(item => item.id == id);
+    if (idx !== -1) {
+      arr.splice(idx, 1);
+      showToast(`"${label}" berhasil dihapus.`);
+    }
+    closeModal('modalHapus');
+    navigate(currentPage);
+  };
+  openModal('modalHapus');
+}
+
+/* ============================================================
+   INIT
+============================================================ */
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', function(e) {
+    if (e.target === this) this.classList.remove('open');
+  });
+});
+
+// Keyboard ESC to close modals
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+});
+</script>
+</body>
+</html>
