@@ -5,12 +5,16 @@ namespace App\Http\Controllers;
 use App\Models\Barang;
 use App\Models\BarangKeluar;
 use App\Models\BarangMasuk;
+use Illuminate\Http\Request;
 
 class StokController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $barangs = Barang::with(['jenis', 'satuan'])
+        $search      = $request->get('search');
+        $allBarangs  = Barang::with(['jenis', 'satuan'])
+            ->when($search, fn($q) => $q->where('nama_barang', 'like', "%$search%")
+                ->orWhere('kode_barang', 'like', "%$search%"))
             ->orderBy('nama_barang')
             ->get()
             ->map(function ($barang) {
@@ -19,12 +23,15 @@ class StokController extends Controller
                 return $barang;
             });
 
-        $totalStok   = $barangs->sum('stok');
-        $stokAman    = $barangs->filter(fn($b) => $b->stok >= $b->stok_minimum)->count();
-        $stokKritis  = $barangs->filter(fn($b) => $b->stok > 0 && $b->stok < $b->stok_minimum)->count();
-        $stokHabis   = $barangs->filter(fn($b) => $b->stok <= 0)->count();
+        // Summary tetap dari semua barang (tanpa filter)
+        $allForSummary = $search ? Barang::all() : $allBarangs;
+        $totalStok   = $allForSummary->sum('stok');
+        $stokAman    = $allForSummary->filter(fn($b) => $b->stok >= $b->stok_minimum)->count();
+        $stokKritis  = $allForSummary->filter(fn($b) => $b->stok > 0 && $b->stok < $b->stok_minimum)->count();
+        $stokHabis   = $allForSummary->filter(fn($b) => $b->stok <= 0)->count();
 
-        return view('stok.index', compact('barangs', 'totalStok', 'stokAman', 'stokKritis', 'stokHabis'));
+        $barangs = $allBarangs;
+        return view('stok.index', compact('barangs', 'totalStok', 'stokAman', 'stokKritis', 'stokHabis', 'search'));
     }
 
     public function cetak()

@@ -8,10 +8,13 @@ use Illuminate\Http\Request;
 
 class HakAksesController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $roles = Role::withCount('users')->latest()->paginate(10);
-        return view('hak-akses.index', compact('roles'));
+        $search = $request->get('search');
+        $roles  = Role::withCount('users')
+            ->when($search, fn($q) => $q->where('role', 'like', "%$search%"))
+            ->latest()->paginate(10)->withQueryString();
+        return view('hak-akses.index', compact('roles', 'search'));
     }
 
     public function store(Request $request)

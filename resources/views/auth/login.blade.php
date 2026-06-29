@@ -14,7 +14,7 @@
 <div id="page-login">
     <div class="login-card">
         <div class="brand">
-            <div class="brand-icon">📦</div>
+            <div class="brand-icon"><i class="bi bi-boxes" style="font-size:26px;"></i></div>
             <h2>Inventory Gudang</h2>
             <p>Sistem Informasi Persediaan Barang</p>
         </div>

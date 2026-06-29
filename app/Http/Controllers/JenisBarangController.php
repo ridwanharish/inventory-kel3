@@ -8,10 +8,12 @@ use Illuminate\Http\Request;
 
 class JenisBarangController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $jenis = JenisBarang::latest()->paginate(10);
-        return view('jenis.index', compact('jenis'));
+        $search = $request->get('search');
+        $jenis  = JenisBarang::when($search, fn($q) => $q->where('jenis_barang', 'like', "%$search%"))
+            ->latest()->paginate(10)->withQueryString();
+        return view('jenis.index', compact('jenis', 'search'));
     }
 
     public function store(Request $request)

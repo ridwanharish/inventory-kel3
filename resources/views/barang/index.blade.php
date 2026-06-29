@@ -25,6 +25,7 @@
         <thead>
             <tr>
                 <th>#</th>
+                <th>Gambar</th>
                 <th>Kode</th>
                 <th>Nama Barang</th>
                 <th>Jenis</th>
@@ -39,6 +40,18 @@
             @forelse($barangs as $i => $b)
             <tr>
                 <td style="color:var(--text-muted);">{{ $barangs->firstItem() + $i }}</td>
+                <td>
+                    @if($b->gambar)
+                        <img src="{{ asset('storage/' . $b->gambar) }}"
+                             alt="{{ $b->nama_barang }}"
+                             style="width:72px;height:72px;object-fit:cover;border-radius:10px;cursor:pointer;border:2px solid var(--border);transition:transform 0.15s,box-shadow 0.15s;"
+                             onmouseover="this.style.transform='scale(1.08)';this.style.boxShadow='0 4px 16px rgba(0,0,0,0.18)'"
+                             onmouseout="this.style.transform='scale(1)';this.style.boxShadow='none'"
+                             onclick="showImagePreview('{{ asset('storage/' . $b->gambar) }}', '{{ addslashes($b->nama_barang) }}')">
+                    @else
+                        <div style="width:72px;height:72px;border-radius:10px;background:#f1f3f5;display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:26px;border:2px dashed var(--border);">📦</div>
+                    @endif
+                </td>
                 <td><code>{{ $b->kode_barang }}</code></td>
                 <td>
                     <div style="font-weight:600;">{{ $b->nama_barang }}</div>
@@ -62,7 +75,8 @@
                                 stok: {{ $b->stok }},
                                 stok_minimum: {{ $b->stok_minimum }},
                                 jenis_id: '{{ $b->jenis_id }}',
-                                satuan_id: '{{ $b->satuan_id }}'
+                                satuan_id: '{{ $b->satuan_id }}',
+                                gambar_url: '{{ $b->gambar ? asset('storage/' . $b->gambar) : '' }}'
                             })">
                             <i class="bi bi-pencil-fill"></i>
                         </button>
@@ -77,7 +91,7 @@
                 </td>
             </tr>
             @empty
-            <tr><td colspan="9" class="text-center" style="padding:32px;color:var(--text-muted);">Belum ada data barang.</td></tr>
+            <tr><td colspan="10" class="text-center" style="padding:32px;color:var(--text-muted);">Belum ada data barang.</td></tr>
             @endforelse
         </tbody>
     </table>
@@ -113,9 +127,24 @@
             <span class="modal-title">➕ Tambah Barang</span>
             <button class="modal-close" onclick="closeModal('modal-tambah')">✕</button>
         </div>
-        <form method="POST" action="{{ route('barang.store') }}">
+        <form method="POST" action="{{ route('barang.store') }}" enctype="multipart/form-data">
             @csrf
             <div class="modal-body">
+                {{-- Preview & Upload Gambar --}}
+                <div class="form-group">
+                    <label>Gambar Barang</label>
+                    <div class="image-upload-area" id="upload-area-tambah" onclick="document.getElementById('gambar-tambah').click()">
+                        <img id="preview-tambah" src="" alt="" style="display:none;width:100%;height:100%;object-fit:cover;border-radius:10px;">
+                        <div id="placeholder-tambah" style="display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text-muted);">
+                            <span style="font-size:36px;">📷</span>
+                            <span style="font-size:13px;font-weight:500;">Klik untuk pilih gambar</span>
+                            <span style="font-size:11px;">JPG, PNG, WebP • Maks 2MB</span>
+                        </div>
+                    </div>
+                    <input type="file" id="gambar-tambah" name="gambar" accept="image/*" style="display:none;"
+                           onchange="previewImage(this, 'preview-tambah', 'placeholder-tambah', 'upload-area-tambah')">
+                    @error('gambar')<span class="invalid-feedback" style="display:block;">{{ $message }}</span>@enderror
+                </div>
                 <div class="form-row">
                     <div class="form-group">
                         <label>Kode Barang *</label>
@@ -184,9 +213,30 @@
             <span class="modal-title">✏️ Edit Barang</span>
             <button class="modal-close" onclick="closeModal('modal-edit')">✕</button>
         </div>
-        <form method="POST" id="form-edit-barang">
+        <form method="POST" id="form-edit-barang" enctype="multipart/form-data">
             @csrf @method('PUT')
             <div class="modal-body">
+                {{-- Preview & Upload Gambar --}}
+                <div class="form-group">
+                    <label>Gambar Barang</label>
+                    <div class="image-upload-area" id="upload-area-edit" onclick="document.getElementById('gambar-edit').click()">
+                        <img id="preview-edit" src="" alt="" style="display:none;width:100%;height:100%;object-fit:cover;border-radius:10px;">
+                        <div id="placeholder-edit" style="display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text-muted);">
+                            <span style="font-size:36px;">📷</span>
+                            <span style="font-size:13px;font-weight:500;">Klik untuk ganti gambar</span>
+                            <span style="font-size:11px;">JPG, PNG, WebP • Maks 2MB</span>
+                        </div>
+                    </div>
+                    <input type="file" id="gambar-edit" name="gambar" accept="image/*" style="display:none;"
+                           onchange="previewImage(this, 'preview-edit', 'placeholder-edit', 'upload-area-edit')">
+                    <div id="hapus-gambar-wrap" style="display:none;margin-top:8px;">
+                        <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;color:var(--danger);">
+                            <input type="checkbox" name="hapus_gambar" id="hapus_gambar" value="1"
+                                   onchange="toggleHapusGambar(this)">
+                            Hapus gambar saat ini
+                        </label>
+                    </div>
+                </div>
                 <div class="form-row">
                     <div class="form-group">
                         <label>Kode Barang *</label>
@@ -240,6 +290,19 @@
     </div>
 </div>
 
+{{-- Modal Lihat Gambar --}}
+<div class="modal-overlay" id="modal-gambar" onclick="closeModal('modal-gambar')">
+    <div class="modal-box" style="max-width:480px;text-align:center;" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <span class="modal-title" id="modal-gambar-title">Gambar Barang</span>
+            <button class="modal-close" onclick="closeModal('modal-gambar')">✕</button>
+        </div>
+        <div style="padding:16px;">
+            <img id="modal-gambar-img" src="" alt="" style="max-width:100%;border-radius:12px;">
+        </div>
+    </div>
+</div>
+
 @if($errors->any())
 <script>document.addEventListener('DOMContentLoaded', () => openModal('modal-tambah'));</script>
 @endif
@@ -251,11 +314,79 @@ function openEditModal(modalId, data) {
     const modal = document.getElementById(modalId);
     const form  = document.getElementById('form-edit-barang');
     form.action = `/barang/${data.id}`;
+
+    // Reset gambar edit
+    const previewEdit    = document.getElementById('preview-edit');
+    const placeholderEdit = document.getElementById('placeholder-edit');
+    const hapusWrap      = document.getElementById('hapus-gambar-wrap');
+    const hapusCheckbox  = document.getElementById('hapus_gambar');
+    const fileInput      = document.getElementById('gambar-edit');
+
+    fileInput.value = '';
+    hapusCheckbox.checked = false;
+
+    if (data.gambar_url) {
+        previewEdit.src = data.gambar_url;
+        previewEdit.style.display = 'block';
+        placeholderEdit.style.display = 'none';
+        hapusWrap.style.display = 'block';
+    } else {
+        previewEdit.src = '';
+        previewEdit.style.display = 'none';
+        placeholderEdit.style.display = 'flex';
+        hapusWrap.style.display = 'none';
+    }
+
+    // Isi field lainnya
     Object.keys(data).forEach(k => {
+        if (k === 'gambar_url') return;
         const el = form.querySelector(`[name="${k}"]`);
         if (el) el.value = data[k];
     });
+
     modal.classList.add('open');
+}
+
+function previewImage(input, previewId, placeholderId, areaId) {
+    const preview     = document.getElementById(previewId);
+    const placeholder = document.getElementById(placeholderId);
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => {
+            preview.src = e.target.result;
+            preview.style.display = 'block';
+            placeholder.style.display = 'none';
+        };
+        reader.readAsDataURL(input.files[0]);
+        // Jika edit, tampilkan wrap hapus dan uncheck hapus
+        const hapusWrap = document.getElementById('hapus-gambar-wrap');
+        if (hapusWrap) {
+            hapusWrap.style.display = 'block';
+            document.getElementById('hapus_gambar').checked = false;
+        }
+    }
+}
+
+function toggleHapusGambar(checkbox) {
+    const previewEdit     = document.getElementById('preview-edit');
+    const placeholderEdit = document.getElementById('placeholder-edit');
+    const fileInput       = document.getElementById('gambar-edit');
+    if (checkbox.checked) {
+        previewEdit.style.display = 'none';
+        placeholderEdit.style.display = 'flex';
+        fileInput.value = '';
+    } else {
+        if (previewEdit.src && previewEdit.src !== window.location.href) {
+            previewEdit.style.display = 'block';
+            placeholderEdit.style.display = 'none';
+        }
+    }
+}
+
+function showImagePreview(url, nama) {
+    document.getElementById('modal-gambar-img').src = url;
+    document.getElementById('modal-gambar-title').textContent = nama;
+    document.getElementById('modal-gambar').classList.add('open');
 }
 </script>
 @endpush

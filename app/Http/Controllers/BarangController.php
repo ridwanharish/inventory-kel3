@@ -33,16 +33,26 @@ class BarangController extends Controller
             'nama_barang'  => 'required|string|max:255',
             'stok'         => 'required|integer|min:0',
             'stok_minimum' => 'required|integer|min:0',
+            'gambar'       => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ], [
             'kode_barang.required'  => 'Kode barang wajib diisi.',
             'kode_barang.unique'    => 'Kode barang sudah digunakan.',
             'nama_barang.required'  => 'Nama barang wajib diisi.',
+            'gambar.image'          => 'File gambar tidak valid.',
+            'gambar.mimes'          => 'Format gambar harus jpg, jpeg, png, atau webp.',
+            'gambar.max'            => 'Ukuran gambar maksimal 2MB.',
         ]);
+
+        $gambarPath = null;
+        if ($request->hasFile('gambar')) {
+            $gambarPath = $request->file('gambar')->store('barang', 'public');
+        }
 
         Barang::create([
             'kode_barang'  => $request->kode_barang,
             'nama_barang'  => $request->nama_barang,
             'deskripsi'    => $request->deskripsi,
+            'gambar'       => $gambarPath,
             'stok'         => $request->stok,
             'stok_minimum' => $request->stok_minimum,
             'jenis_id'     => $request->jenis_id ?: null,
@@ -67,9 +77,10 @@ class BarangController extends Controller
             'nama_barang'  => 'required|string|max:255',
             'stok'         => 'required|integer|min:0',
             'stok_minimum' => 'required|integer|min:0',
+            'gambar'       => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
-        $barang->update([
+        $updateData = [
             'kode_barang'  => $request->kode_barang,
             'nama_barang'  => $request->nama_barang,
             'deskripsi'    => $request->deskripsi,
@@ -77,7 +88,25 @@ class BarangController extends Controller
             'stok_minimum' => $request->stok_minimum,
             'jenis_id'     => $request->jenis_id ?: null,
             'satuan_id'    => $request->satuan_id ?: null,
-        ]);
+        ];
+
+        if ($request->hasFile('gambar')) {
+            // Hapus gambar lama
+            if ($barang->gambar) {
+                \Storage::disk('public')->delete($barang->gambar);
+            }
+            $updateData['gambar'] = $request->file('gambar')->store('barang', 'public');
+        }
+
+        // Hapus gambar jika user centang hapus gambar
+        if ($request->has('hapus_gambar') && $request->hapus_gambar) {
+            if ($barang->gambar) {
+                \Storage::disk('public')->delete($barang->gambar);
+            }
+            $updateData['gambar'] = null;
+        }
+
+        $barang->update($updateData);
 
         ActivityLog::create([
             'user_id'     => auth()->id(),
@@ -92,6 +121,12 @@ class BarangController extends Controller
     public function destroy(Request $request, Barang $barang)
     {
         $nama = $barang->nama_barang;
+
+        // Hapus file gambar dari storage
+        if ($barang->gambar) {
+            \Storage::disk('public')->delete($barang->gambar);
+        }
+
         $barang->delete();
 
         ActivityLog::create([

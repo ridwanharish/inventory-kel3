@@ -8,10 +8,12 @@ use Illuminate\Http\Request;
 
 class SatuanController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $satuans = Satuan::latest()->paginate(10);
-        return view('satuan.index', compact('satuans'));
+        $search  = $request->get('search');
+        $satuans = Satuan::when($search, fn($q) => $q->where('satuan', 'like', "%$search%"))
+            ->latest()->paginate(10)->withQueryString();
+        return view('satuan.index', compact('satuans', 'search'));
     }
 
     public function store(Request $request)
