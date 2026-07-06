@@ -21,7 +21,7 @@ class CustomerController extends Controller
     {
         $request->validate(['customer' => 'required|string|max:255'], ['customer.required' => 'Nama customer wajib diisi.']);
 
-        Customer::create([
+        $customer = Customer::create([
             'customer' => $request->customer,
             'kontak'   => $request->kontak,
             'email'    => $request->email,
@@ -30,6 +30,14 @@ class CustomerController extends Controller
         ]);
 
         ActivityLog::create(['user_id' => auth()->id(), 'log_name' => 'Customer', 'description' => 'Tambah customer: ' . $request->customer, 'ip_address' => $request->ip()]);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'data' => $customer,
+                'message' => 'Customer berhasil ditambahkan!'
+            ]);
+        }
 
         return redirect()->route('customer.index')->with('success', 'Customer berhasil ditambahkan!');
     }
@@ -53,6 +61,12 @@ class CustomerController extends Controller
     public function destroy(Request $request, Customer $customer)
     {
         $nama = $customer->customer;
+
+        // Cegah jika ada riwayat transaksi
+        if (\App\Models\BarangKeluar::where('customer_id', $customer->id)->exists()) {
+            return redirect()->route('customer.index')->with('error', "Customer \"$nama\" tidak dapat dihapus karena sudah memiliki riwayat transaksi keluar!");
+        }
+
         $customer->delete();
 
         ActivityLog::create(['user_id' => auth()->id(), 'log_name' => 'Customer', 'description' => 'Hapus customer: ' . $nama, 'ip_address' => $request->ip()]);

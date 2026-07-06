@@ -12,27 +12,36 @@
 
 {{-- Stat Cards --}}
 <div class="stat-grid">
-    <div class="stat-card">
+    <a href="{{ route('barang.index') }}" class="stat-card" style="text-decoration:none;color:inherit;transition:transform 0.15s,box-shadow 0.15s;" onmouseover="this.style.transform='scale(1.02)';this.style.boxShadow='var(--shadow-md)'" onmouseout="this.style.transform='none';this.style.boxShadow='var(--shadow)'">
         <div class="stat-icon blue"><i class="bi bi-box-seam-fill"></i></div>
         <div>
             <div class="stat-value">{{ $totalBarang }}</div>
             <div class="stat-label">Total Barang</div>
         </div>
-    </div>
-    <div class="stat-card">
+    </a>
+    <a href="{{ route('barang-masuk.index') }}" class="stat-card" style="text-decoration:none;color:inherit;transition:transform 0.15s,box-shadow 0.15s;" onmouseover="this.style.transform='scale(1.02)';this.style.boxShadow='var(--shadow-md)'" onmouseout="this.style.transform='none';this.style.boxShadow='var(--shadow)'">
         <div class="stat-icon green"><i class="bi bi-arrow-down-circle-fill"></i></div>
         <div>
             <div class="stat-value">{{ $totalMasuk }}</div>
             <div class="stat-label">Total Transaksi Masuk</div>
         </div>
-    </div>
-    <div class="stat-card">
+    </a>
+    <a href="{{ route('barang-keluar.index') }}" class="stat-card" style="text-decoration:none;color:inherit;transition:transform 0.15s,box-shadow 0.15s;" onmouseover="this.style.transform='scale(1.02)';this.style.boxShadow='var(--shadow-md)'" onmouseout="this.style.transform='none';this.style.boxShadow='var(--shadow)'">
         <div class="stat-icon orange"><i class="bi bi-arrow-up-circle-fill"></i></div>
         <div>
             <div class="stat-value">{{ $totalKeluar }}</div>
             <div class="stat-label">Total Transaksi Keluar</div>
         </div>
-    </div>
+    </a>
+    @if(auth()->user()->isPemilikToko())
+    <a href="{{ route('pengguna.index') }}" class="stat-card" style="text-decoration:none;color:inherit;transition:transform 0.15s,box-shadow 0.15s;" onmouseover="this.style.transform='scale(1.02)';this.style.boxShadow='var(--shadow-md)'" onmouseout="this.style.transform='none';this.style.boxShadow='var(--shadow)'">
+        <div class="stat-icon red"><i class="bi bi-people-fill"></i></div>
+        <div>
+            <div class="stat-value">{{ $totalPengguna }}</div>
+            <div class="stat-label">Total Pengguna</div>
+        </div>
+    </a>
+    @else
     <div class="stat-card">
         <div class="stat-icon red"><i class="bi bi-people-fill"></i></div>
         <div>
@@ -40,6 +49,7 @@
             <div class="stat-label">Total Pengguna</div>
         </div>
     </div>
+    @endif
 </div>
 
 {{-- Chart + Stok Minimal --}}

@@ -48,7 +48,7 @@ class BarangController extends Controller
             $gambarPath = $request->file('gambar')->store('barang', 'public');
         }
 
-        Barang::create([
+        $barang = Barang::create([
             'kode_barang'  => $request->kode_barang,
             'nama_barang'  => $request->nama_barang,
             'deskripsi'    => $request->deskripsi,
@@ -59,6 +59,23 @@ class BarangController extends Controller
             'satuan_id'    => $request->satuan_id ?: null,
             'user_id'      => auth()->id(),
         ]);
+
+        // Otomatis buat transaksi masuk jika stok awal > 0
+        if ($request->stok > 0) {
+            $kode = 'TRX-IN-' . now()->format('Y-n-j') . '-' . rand(1000, 9999);
+            while (\App\Models\BarangMasuk::where('kode_transaksi', $kode)->exists()) {
+                $kode = 'TRX-IN-' . now()->format('Y-n-j') . '-' . rand(1000, 9999);
+            }
+            \App\Models\BarangMasuk::create([
+                'kode_transaksi' => $kode,
+                'tanggal_masuk'  => now()->format('Y-m-d'),
+                'barang_id'      => $barang->id,
+                'nama_barang'    => $barang->nama_barang,
+                'jumlah_masuk'   => $request->stok,
+                'supplier_id'    => null,
+                'user_id'        => auth()->id(),
+            ]);
+        }
 
         ActivityLog::create([
             'user_id'     => auth()->id(),
@@ -121,6 +138,11 @@ class BarangController extends Controller
     public function destroy(Request $request, Barang $barang)
     {
         $nama = $barang->nama_barang;
+
+        // Cegah penghapusan jika barang sudah memiliki riwayat transaksi masuk/keluar
+        if ($barang->barangMasuks()->exists() || $barang->barangKeluars()->exists()) {
+            return redirect()->route('barang.index')->with('error', "Barang \"$nama\" tidak dapat dihapus karena sudah memiliki riwayat transaksi masuk/keluar!");
+        }
 
         // Hapus file gambar dari storage
         if ($barang->gambar) {

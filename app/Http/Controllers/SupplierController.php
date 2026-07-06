@@ -21,7 +21,7 @@ class SupplierController extends Controller
     {
         $request->validate(['supplier' => 'required|string|max:255'], ['supplier.required' => 'Nama supplier wajib diisi.']);
 
-        Supplier::create([
+        $supplier = Supplier::create([
             'supplier' => $request->supplier,
             'kontak'   => $request->kontak,
             'email'    => $request->email,
@@ -30,6 +30,14 @@ class SupplierController extends Controller
         ]);
 
         ActivityLog::create(['user_id' => auth()->id(), 'log_name' => 'Supplier', 'description' => 'Tambah supplier: ' . $request->supplier, 'ip_address' => $request->ip()]);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'data' => $supplier,
+                'message' => 'Supplier berhasil ditambahkan!'
+            ]);
+        }
 
         return redirect()->route('supplier.index')->with('success', 'Supplier berhasil ditambahkan!');
     }
@@ -53,6 +61,12 @@ class SupplierController extends Controller
     public function destroy(Request $request, Supplier $supplier)
     {
         $nama = $supplier->supplier;
+
+        // Cegah jika ada riwayat transaksi
+        if (\App\Models\BarangMasuk::where('supplier_id', $supplier->id)->exists()) {
+            return redirect()->route('supplier.index')->with('error', "Supplier \"$nama\" tidak dapat dihapus karena sudah memiliki riwayat transaksi masuk!");
+        }
+
         $supplier->delete();
 
         ActivityLog::create(['user_id' => auth()->id(), 'log_name' => 'Supplier', 'description' => 'Hapus supplier: ' . $nama, 'ip_address' => $request->ip()]);

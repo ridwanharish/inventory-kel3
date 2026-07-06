@@ -166,25 +166,35 @@
                 <div class="form-row">
                     <div class="form-group">
                         <label>Jenis Barang</label>
-                        <select name="jenis_id" class="form-control">
-                            <option value="">-- Pilih Jenis --</option>
-                            @foreach($jenisList as $j)
-                            <option value="{{ $j->id }}" {{ old('jenis_id') == $j->id ? 'selected' : '' }}>
-                                {{ $j->jenis_barang }}
-                            </option>
-                            @endforeach
-                        </select>
+                        <div style="display: flex; gap: 8px;">
+                            <select name="jenis_id" id="select-jenis" class="form-control" style="flex: 1;">
+                                <option value="">-- Pilih Jenis --</option>
+                                @foreach($jenisList as $j)
+                                <option value="{{ $j->id }}" {{ old('jenis_id') == $j->id ? 'selected' : '' }}>
+                                    {{ $j->jenis_barang }}
+                                </option>
+                                @endforeach
+                            </select>
+                            <button type="button" class="btn btn-secondary btn-icon" style="padding: 9px 12px;" onclick="openQuickAddModal('jenis')" title="Tambah Jenis Baru">
+                                <i class="bi bi-plus-lg"></i>
+                            </button>
+                        </div>
                     </div>
                     <div class="form-group">
                         <label>Satuan</label>
-                        <select name="satuan_id" class="form-control">
-                            <option value="">-- Pilih Satuan --</option>
-                            @foreach($satuanList as $s)
-                            <option value="{{ $s->id }}" {{ old('satuan_id') == $s->id ? 'selected' : '' }}>
-                                {{ $s->satuan }}
-                            </option>
-                            @endforeach
-                        </select>
+                        <div style="display: flex; gap: 8px;">
+                            <select name="satuan_id" id="select-satuan" class="form-control" style="flex: 1;">
+                                <option value="">-- Pilih Satuan --</option>
+                                @foreach($satuanList as $s)
+                                <option value="{{ $s->id }}" {{ old('satuan_id') == $s->id ? 'selected' : '' }}>
+                                    {{ $s->satuan }}
+                                </option>
+                                @endforeach
+                            </select>
+                            <button type="button" class="btn btn-secondary btn-icon" style="padding: 9px 12px;" onclick="openQuickAddModal('satuan')" title="Tambah Satuan Baru">
+                                <i class="bi bi-plus-lg"></i>
+                            </button>
+                        </div>
                     </div>
                 </div>
                 <div class="form-row">
@@ -254,21 +264,31 @@
                 <div class="form-row">
                     <div class="form-group">
                         <label>Jenis Barang</label>
-                        <select name="jenis_id" class="form-control">
-                            <option value="">-- Pilih Jenis --</option>
-                            @foreach($jenisList as $j)
-                            <option value="{{ $j->id }}">{{ $j->jenis_barang }}</option>
-                            @endforeach
-                        </select>
+                        <div style="display: flex; gap: 8px;">
+                            <select name="jenis_id" id="select-edit-jenis" class="form-control" style="flex: 1;">
+                                <option value="">-- Pilih Jenis --</option>
+                                @foreach($jenisList as $j)
+                                <option value="{{ $j->id }}">{{ $j->jenis_barang }}</option>
+                                @endforeach
+                            </select>
+                            <button type="button" class="btn btn-secondary btn-icon" style="padding: 9px 12px;" onclick="openQuickAddModal('jenis')" title="Tambah Jenis Baru">
+                                <i class="bi bi-plus-lg"></i>
+                            </button>
+                        </div>
                     </div>
                     <div class="form-group">
                         <label>Satuan</label>
-                        <select name="satuan_id" class="form-control">
-                            <option value="">-- Pilih Satuan --</option>
-                            @foreach($satuanList as $s)
-                            <option value="{{ $s->id }}">{{ $s->satuan }}</option>
-                            @endforeach
-                        </select>
+                        <div style="display: flex; gap: 8px;">
+                            <select name="satuan_id" id="select-edit-satuan" class="form-control" style="flex: 1;">
+                                <option value="">-- Pilih Satuan --</option>
+                                @foreach($satuanList as $s)
+                                <option value="{{ $s->id }}">{{ $s->satuan }}</option>
+                                @endforeach
+                            </select>
+                            <button type="button" class="btn btn-secondary btn-icon" style="padding: 9px 12px;" onclick="openQuickAddModal('satuan')" title="Tambah Satuan Baru">
+                                <i class="bi bi-plus-lg"></i>
+                            </button>
+                        </div>
                     </div>
                 </div>
                 <div class="form-row">
@@ -299,6 +319,48 @@
         </div>
         <div style="padding:16px;">
             <img id="modal-gambar-img" src="" alt="" style="max-width:100%;border-radius:12px;">
+        </div>
+    </div>
+</div>
+
+{{-- Modal Quick Add Jenis --}}
+<div class="modal-overlay" id="modal-quick-jenis" style="z-index: 9500;" onclick="closeQuickAddModal('jenis')">
+    <div class="modal-box" style="max-width: 400px; margin-top: 10vh;" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <span class="modal-title">➕ Tambah Jenis Barang Baru</span>
+            <button type="button" class="modal-close" onclick="closeQuickAddModal('jenis')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>Nama Jenis Barang *</label>
+                <input type="text" id="quick-input-jenis" class="form-control" placeholder="Contoh: Elektronik">
+                <span class="invalid-feedback" id="quick-error-jenis" style="display:none;"></span>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeQuickAddModal('jenis')">Batal</button>
+            <button type="button" class="btn btn-primary" onclick="submitQuickAdd('jenis')"><i class="bi bi-save"></i> Simpan</button>
+        </div>
+    </div>
+</div>
+
+{{-- Modal Quick Add Satuan --}}
+<div class="modal-overlay" id="modal-quick-satuan" style="z-index: 9500;" onclick="closeQuickAddModal('satuan')">
+    <div class="modal-box" style="max-width: 400px; margin-top: 10vh;" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <span class="modal-title">➕ Tambah Satuan Baru</span>
+            <button type="button" class="modal-close" onclick="closeQuickAddModal('satuan')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>Nama Satuan *</label>
+                <input type="text" id="quick-input-satuan" class="form-control" placeholder="Contoh: Pcs, Box, Kg">
+                <span class="invalid-feedback" id="quick-error-satuan" style="display:none;"></span>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeQuickAddModal('satuan')">Batal</button>
+            <button type="button" class="btn btn-primary" onclick="submitQuickAdd('satuan')"><i class="bi bi-save"></i> Simpan</button>
         </div>
     </div>
 </div>
@@ -387,6 +449,102 @@ function showImagePreview(url, nama) {
     document.getElementById('modal-gambar-img').src = url;
     document.getElementById('modal-gambar-title').textContent = nama;
     document.getElementById('modal-gambar').classList.add('open');
+}
+
+// Quick Add Functions
+function openQuickAddModal(type) {
+    const modal = document.getElementById(`modal-quick-${type}`);
+    const input = document.getElementById(`quick-input-${type}`);
+    const errorSpan = document.getElementById(`quick-error-${type}`);
+    
+    input.value = '';
+    input.classList.remove('is-invalid');
+    errorSpan.textContent = '';
+    errorSpan.style.display = 'none';
+    
+    modal.classList.add('open');
+}
+
+// Menutup modal quick add
+function closeQuickAddModal(type) {
+    const modal = document.getElementById(`modal-quick-${type}`);
+    modal.classList.remove('open');
+}
+
+// Mengirim fetch POST request untuk quick add data jenis/satuan
+function submitQuickAdd(type) {
+    const input = document.getElementById(`quick-input-${type}`);
+    const errorSpan = document.getElementById(`quick-error-${type}`);
+    const val = input.value.trim();
+    
+    if (!val) {
+        input.classList.add('is-invalid');
+        errorSpan.textContent = 'Field wajib diisi.';
+        errorSpan.style.display = 'block';
+        return;
+    }
+    
+    const url = type === 'jenis' ? '{{ route("jenis.store") }}' : '{{ route("satuan.store") }}';
+    const bodyData = type === 'jenis' ? { jenis_barang: val } : { satuan: val };
+    
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify(bodyData)
+    })
+    .then(response => {
+        if (!response.ok) {
+            return response.json().then(err => { throw err; });
+        }
+        return response.json();
+    })
+    .then(result => {
+        if (result.success) {
+            // Dapatkan select elements untuk add dan edit modal
+            const selectAddId = type === 'jenis' ? 'select-jenis' : 'select-satuan';
+            const selectEditId = type === 'jenis' ? 'select-edit-jenis' : 'select-edit-satuan';
+            
+            const selectAdd = document.getElementById(selectAddId);
+            const selectEdit = document.getElementById(selectEditId);
+            
+            const optVal = result.data.id;
+            const optText = type === 'jenis' ? result.data.jenis_barang : result.data.satuan;
+            
+            // Tambahkan option baru di select modal tambah dan langsung select
+            const newOptAdd = new Option(optText, optVal, true, true);
+            selectAdd.add(newOptAdd);
+            
+            // Tambahkan option baru di select modal edit
+            if (selectEdit) {
+                const newOptEdit = new Option(optText, optVal);
+                selectEdit.add(newOptEdit);
+            }
+            
+            closeQuickAddModal(type);
+            
+            // Tampilkan notifikasi toast sukses bawaan
+            if (typeof showToast === 'function') {
+                showToast(result.message, 'success');
+            }
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        let msg = 'Terjadi kesalahan.';
+        if (error.errors) {
+            const firstKey = Object.keys(error.errors)[0];
+            msg = error.errors[firstKey][0];
+        } else if (error.message) {
+            msg = error.message;
+        }
+        input.classList.add('is-invalid');
+        errorSpan.textContent = msg;
+        errorSpan.style.display = 'block';
+    });
 }
 </script>
 @endpush

@@ -21,9 +21,17 @@ class SatuanController extends Controller
         $request->validate(['satuan' => 'required|string|max:255|unique:satuans,satuan'],
             ['satuan.required' => 'Nama satuan wajib diisi.', 'satuan.unique' => 'Satuan ini sudah ada.']);
 
-        Satuan::create(['satuan' => $request->satuan, 'user_id' => auth()->id()]);
+        $satuan = Satuan::create(['satuan' => $request->satuan, 'user_id' => auth()->id()]);
 
         ActivityLog::create(['user_id' => auth()->id(), 'log_name' => 'Satuan', 'description' => 'Tambah satuan: ' . $request->satuan, 'ip_address' => $request->ip()]);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'data' => $satuan,
+                'message' => 'Satuan berhasil ditambahkan!'
+            ]);
+        }
 
         return redirect()->route('satuan.index')->with('success', 'Satuan berhasil ditambahkan!');
     }
@@ -42,6 +50,12 @@ class SatuanController extends Controller
     public function destroy(Request $request, Satuan $satuan)
     {
         $nama = $satuan->satuan;
+
+        // Cegah penghapusan jika masih digunakan oleh barang
+        if (\App\Models\Barang::where('satuan_id', $satuan->id)->exists()) {
+            return redirect()->route('satuan.index')->with('error', "Satuan \"$nama\" tidak dapat dihapus karena masih digunakan oleh beberapa data barang!");
+        }
+
         $satuan->delete();
 
         ActivityLog::create(['user_id' => auth()->id(), 'log_name' => 'Satuan', 'description' => 'Hapus satuan: ' . $nama, 'ip_address' => $request->ip()]);

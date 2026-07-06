@@ -61,6 +61,22 @@
             &copy; {{ date('Y') }} Inventory Gudang · Sistem Persediaan Barang
         </div>
     </div>
+
+    {{-- Floating Info Akun Penguji --}}
+    <div style="position: fixed; bottom: 20px; right: 20px; z-index: 10000; background: rgba(20,20,40,0.85); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 12px 16px; width: 280px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); color: #cbd5e0; font-family: 'Inter', sans-serif; font-size: 12px;">
+        <div style="font-weight: 700; color: #fff; margin-bottom: 6px;">Akun Penguji:</div>
+        <div style="margin-bottom: 4px;">
+            <strong>1. Pemilik Toko:</strong><br>
+            Email: <code style="background:rgba(0,0,0,0.3); color:#fff; padding:1px 4px; border-radius:3px; font-size:11px;">pemiliktoko@gmail.com</code>
+        </div>
+        <div style="margin-bottom: 4px;">
+            <strong>2. Admin Gudang:</strong><br>
+            Email: <code style="background:rgba(0,0,0,0.3); color:#fff; padding:1px 4px; border-radius:3px; font-size:11px;">admin@gmail.com</code>
+        </div>
+        <div style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(255,255,255,0.15); font-size: 11px;">
+            Password kedua akun: <code style="background:rgba(0,0,0,0.3); color:#fff; padding:1px 4px; border-radius:3px;">password</code>
+        </div>
+    </div>
 </div>
 </body>
 </html>

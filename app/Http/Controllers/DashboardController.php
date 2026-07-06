@@ -16,7 +16,9 @@ class DashboardController extends Controller
         $totalMasuk    = BarangMasuk::count();
         $totalKeluar   = BarangKeluar::count();
         $totalPengguna = User::count();
-        $stokMinimal   = Barang::where('stok', '<', 10)->get();
+        $stokMinimal   = Barang::whereColumn('stok', '<', 'stok_minimum')
+            ->orWhere('stok', '<=', 0)
+            ->get();
 
         // Data chart per bulan (6 bulan terakhir)
         $chartLabels  = [];
